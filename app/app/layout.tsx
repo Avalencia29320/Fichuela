@@ -1,0 +1,13 @@
+import { redirect } from "next/navigation";
+import { Cabecera } from "@/componentes/Cabecera";
+import { idUsuario } from "@/lib/supabase/servidor";
+
+export default async function ZonaPrivada({ children }: { children: React.ReactNode }) {
+  if (!(await idUsuario())) redirect("/login");
+  return (
+    <>
+      <Cabecera sesion />
+      <main>{children}</main>
+    </>
+  );
+}

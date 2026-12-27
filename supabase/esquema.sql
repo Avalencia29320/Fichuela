@@ -1,0 +1,101 @@
+-- Fichuela: tablas y reglas de seguridad.
+-- Dónde se pega: Supabase > SQL Editor > New query > pegar todo > Run.
+-- Se puede ejecutar más de una vez sin perder datos.
+
+-- 1) Las fichas de cada maestro
+create table if not exists public.fichas (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  tema text not null check (char_length(btrim(tema)) between 1 and 200),
+  curso smallint not null default 2 check (curso between 1 and 3),
+  asignatura text not null default 'lengua' check (asignatura in ('lengua', 'medio')),
+  nivel text not null default 'normal' check (nivel in ('sencillo', 'normal', 'avanzado')),
+  tipos text[] not null default array['lectura', 'elegir', 'completar', 'clasificar', 'dictado'],
+  nota text not null default '' check (char_length(nota) <= 300),
+  estado text not null default 'preparando' check (estado in ('preparando', 'lista', 'sin_ejercicios')),
+  motivo text check (motivo in ('ia', 'limite', 'sin_clave')),
+  contenido jsonb check (char_length(contenido::text) <= 60000),
+  preparando_desde timestamptz not null default now(),
+  creada_en timestamptz not null default now()
+);
+create index if not exists fichas_por_usuario on public.fichas (user_id, creada_en desc);
+
+alter table public.fichas enable row level security;
+
+drop policy if exists "Cada usuario ve sus fichas" on public.fichas;
+create policy "Cada usuario ve sus fichas" on public.fichas
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "Cada usuario crea sus fichas" on public.fichas;
+create policy "Cada usuario crea sus fichas" on public.fichas
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Cada usuario cambia sus fichas" on public.fichas;
+create policy "Cada usuario cambia sus fichas" on public.fichas
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Cada usuario borra sus fichas" on public.fichas;
+create policy "Cada usuario borra sus fichas" on public.fichas
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+revoke all on public.fichas from anon, authenticated;
+grant select, insert, update, delete on public.fichas to authenticated;
+
+-- 2) Cuántas veces usa la IA cada persona (para no gastar todo el saldo)
+create table if not exists public.usos_ia (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  dia date not null default (now() at time zone 'Europe/Madrid')::date
+);
+create index if not exists usos_ia_por_dia on public.usos_ia (dia, user_id);
+
+alter table public.usos_ia enable row level security;
+
+drop policy if exists "Cada usuario ve sus usos" on public.usos_ia;
+create policy "Cada usuario ve sus usos" on public.usos_ia
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+revoke all on public.usos_ia from anon, authenticated;
+grant select on public.usos_ia to authenticated;
+
+-- Apunta un uso y dice si se puede llamar a la IA:
+-- 20 fichas por persona y día, y 30 al día entre todos.
+create or replace function public.reservar_uso_ia()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  yo uuid := auth.uid();
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if yo is null then
+    return false;
+  end if;
+  perform pg_advisory_xact_lock(712026);
+  if (select count(*) from public.usos_ia where dia = hoy and user_id = yo) >= 20
+     or (select count(*) from public.usos_ia where dia = hoy) >= 30 then
+    return false;
+  end if;
+  insert into public.usos_ia (user_id, dia) values (yo, hoy);
+  return true;
+end;
+$$;
+revoke all on function public.reservar_uso_ia() from public, anon;
+grant execute on function public.reservar_uso_ia() to authenticated;
+
+-- 3) Latido: devuelve solo la hora, no lee ninguna tabla.
+-- La app lo llama varias veces al día para que Supabase no pause el proyecto.
+create or replace function public.latido()
+returns timestamptz
+language sql
+stable
+security invoker
+set search_path = ''
+as $$ select now() $$;
+revoke all on function public.latido() from public;
+grant execute on function public.latido() to anon, authenticated;
+
+-- Avisa a la API de que hay tablas nuevas
+notify pgrst, 'reload schema';

@@ -1,0 +1,84 @@
+"use client";
+
+import { useActionState } from "react";
+import { crearFicha } from "@/app/app/acciones";
+import { ASIGNATURAS, CURSOS, NIVELES, TIPOS } from "@/lib/fichas/opciones";
+import { Enviar } from "./Enviar";
+
+export function FormularioCrear() {
+  const [estado, accion] = useActionState(crearFicha, null);
+  return (
+    <form className="crear" action={accion}>
+      <div className="principal">
+        <label htmlFor="tema">¿De qué quieres la ficha?</label>
+        <input id="tema" name="tema" type="text" required maxLength={200} autoComplete="off" placeholder="Por ejemplo: antónimos con piratas" defaultValue={estado?.tema} data-testid="core-input" />
+        <Enviar className="fuerte" espera="Guardando…" data-testid="core-submit">
+          Crear ficha
+        </Enviar>
+      </div>
+      {estado && (
+        <p className="error" role="alert">
+          {estado.error}
+        </p>
+      )}
+      <div className="opciones">
+        <label>
+          Curso:
+          <select name="curso" defaultValue="2">
+            {CURSOS.map((curso) => (
+              <option key={curso} value={curso}>
+                {curso}.º
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Asignatura:
+          <select name="asignatura" defaultValue="lengua">
+            {Object.entries(ASIGNATURAS).map(([valor, nombre]) => (
+              <option key={valor} value={valor}>
+                {nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <details>
+        <summary>
+          <u>Adaptar a mi clase</u> (opcional)
+        </summary>
+        <div className="adaptar">
+          <fieldset>
+            <legend>Nivel</legend>
+            <div className="casillas">
+              {Object.entries(NIVELES).map(([valor, nombre]) => (
+                <label key={valor}>
+                  <input type="radio" name="nivel" value={valor} defaultChecked={valor === "normal"} />
+                  {nombre}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Ejercicios</legend>
+            <div className="casillas">
+              {Object.entries(TIPOS).map(([valor, nombre]) => (
+                <label key={valor}>
+                  <input type="checkbox" name="tipos" value={valor} defaultChecked />
+                  {nombre}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <label htmlFor="nota">Algo más sobre tu clase</label>
+            <textarea id="nota" name="nota" rows={2} maxLength={300} placeholder="Por ejemplo: les cuesta leer frases largas" aria-describedby="aviso-nota" />
+            <p className="nota" id="aviso-nota">
+              No escribas nombres ni datos de alumnos.
+            </p>
+          </div>
+        </div>
+      </details>
+    </form>
+  );
+}

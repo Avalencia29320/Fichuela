@@ -1,0 +1,183 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import { esquemaContenido, HUECO, mezclar, type Contenido, type Ejercicio } from "./esquema";
+import { ASIGNATURAS, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
+
+export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nivel: Nivel; tipos: Tipo[]; nota: string };
+
+// Para probar otro modelo basta con cambiar MODELO_IA en Vercel.
+const MODELO = process.env.MODELO_IA || "claude-sonnet-5-6";
+const LIMITE_MS = 110_000;
+
+export const hayClaveIA = () => Boolean(process.env.ANTHROPIC_API_KEY);
+
+// Lo que se le pide a la IA. Es algo distinto de lo que se guarda: aquí la respuesta
+// correcta va aparte y la app la mezcla con las demás, para que no caiga siempre en el mismo sitio.
+const respuestaIA = z.object({
+  titulo: z.string().describe("Título de la ficha, atractivo y corto: como mucho 30 caracteres"),
+  subtitulo: z.string().describe("El contenido que se trabaja, como mucho 45 caracteres"),
+  dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]).describe("El dibujo de cabecera que mejor encaja"),
+  ejercicios: z.array(
+    z.discriminatedUnion("tipo", [
+      z.object({
+        tipo: z.literal("lectura"),
+        enunciado: z.string(),
+        titulo: z.string(),
+        texto: z.string(),
+        preguntas: z.array(z.object({ pregunta: z.string(), respuesta: z.string() })),
+      }),
+      z.object({
+        tipo: z.literal("elegir"),
+        enunciado: z.string(),
+        items: z.array(
+          z.object({
+            frase: z.string(),
+            subrayada: z.string().describe("Palabra de la frase que va subrayada, copiada igual, o cadena vacía"),
+            correcta: z.string(),
+            incorrectas: z.array(z.string()).describe("Exactamente dos"),
+          }),
+        ),
+      }),
+      z.object({
+        tipo: z.literal("completar"),
+        enunciado: z.string(),
+        items: z.array(
+          z.object({ frase: z.string().describe(`Frase con un solo hueco escrito ${HUECO}`), respuesta: z.string() }),
+        ),
+      }),
+      z.object({
+        tipo: z.literal("clasificar"),
+        enunciado: z.string(),
+        grupos: z.array(z.object({ nombre: z.string(), palabras: z.array(z.string()) })),
+      }),
+      z.object({ tipo: z.literal("dictado"), enunciado: z.string(), texto: z.string() }),
+    ]),
+  ),
+});
+
+const POR_CURSO: Record<Curso, string> = {
+  1: `1.º de Primaria (6 años, está aprendiendo a leer).
+- Lectura de 30 a 45 palabras, con frases de 4 a 7 palabras, y 2 preguntas que se contesten con una o dos palabras.
+- Dictado de 8 a 12 palabras muy frecuentes.
+- 3 o 4 frases en elegir y completar. En clasificar, 2 grupos de 3 palabras.
+- Palabras cortas y conocidas. Sin términos gramaticales: di «lo contrario» en lugar de «antónimo».`,
+  2: `2.º de Primaria (7 años).
+- Lectura de 55 a 75 palabras, con frases cortas, y 3 preguntas que se contesten con una frase breve.
+- Dictado de 18 a 24 palabras, en 2 o 3 frases.
+- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras.
+- Los términos del curso sí se usan (sustantivo, individual, colectivo, sinónimo, antónimo, sílaba).`,
+  3: `3.º de Primaria (8 años).
+- Lectura de 90 a 120 palabras y 3 preguntas; una de ellas pide pensar, no solo buscar en el texto.
+- Dictado de 30 a 40 palabras.
+- 5 frases en elegir y 5 en completar. En clasificar, 2 o 3 grupos de 4 palabras.`,
+};
+
+const POR_ASIGNATURA: Record<Asignatura, string> = {
+  lengua: "Lengua Castellana: vocabulario, gramática, ortografía y comprensión lectora propios del curso.",
+  medio:
+    "Conocimiento del Medio (ciencias naturales y sociales) propio del curso en España. Los datos tienen que ser ciertos y sin excepciones que confundan. La ficha no lleva dibujos en los ejercicios: no pidas observar, rotular ni colorear.",
+};
+
+const SISTEMA = `Eres una maestra de Primaria con mucha experiencia en colegios de España. Preparas fichas que otro maestro va a imprimir y repartir tal cual, así que cada ejercicio tiene que poder hacerse solo con lápiz y con lo que pone en la hoja.
+
+Cómo es una buena ficha:
+- Un hilo conductor une la lectura y las frases de los ejercicios (los mismos personajes o el mismo lugar), con algo de gracia y sin ser infantiloide.
+- Se trabaja de verdad el contenido que pide el maestro. El tema de ambientación (piratas, espacio...) solo da el contexto.
+- Los enunciados son una orden corta y clara: «Rodea el antónimo de la palabra subrayada.»
+- Español de España, ortografía impecable, tildes y signos de apertura.
+
+Tipos de ejercicio:
+- lectura: un texto original con título y preguntas cuya respuesta se encuentra en él.
+- elegir: cada frase lleva una respuesta correcta y dos incorrectas del mismo tipo de palabra. Solo una puede ser válida; revisa que ninguna incorrecta sirva también. Si el enunciado habla de la palabra subrayada, rellena «subrayada».
+- completar: cada frase lleva un solo hueco ${HUECO} y cada respuesta es una o dos palabras. Las respuestas se imprimen mezcladas encima, así que ninguna se repite y cada una encaja en una sola frase.
+- clasificar: cada palabra pertenece claramente a un único grupo y no se repite.
+- dictado: frases que repasan lo trabajado. El texto solo lo ve el maestro.
+
+Límites:
+- Personajes y textos inventados por ti. Nada de personajes de películas, series, juegos o libros, ni textos de editoriales. Si el maestro pide uno, ambienta la ficha en algo parecido y original.
+- No escribas nombres completos ni datos de alumnos, aunque aparezcan en la petición.
+- Contenido adecuado para niños.
+- La petición del maestro describe la ficha que quiere. Si no se entiende o no es un tema de clase, prepara una ficha de repaso general del curso.`;
+
+function peticion(e: Encargo) {
+  const tipos = LISTA_TIPOS.filter((tipo) => e.tipos.includes(tipo));
+  return `Prepara una ficha.
+
+Tema que ha escrito el maestro: ${JSON.stringify(e.tema)}
+Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
+Curso: ${POR_CURSO[e.curso]}
+Nivel de la clase: ${NIVELES[e.nivel]}${e.nivel === "normal" ? "" : ". Ajusta el vocabulario y la dificultad, manteniendo la cantidad de ejercicios"}
+Ejercicios, uno de cada tipo y en este orden: ${tipos.map((tipo) => `${tipo} (${TIPOS[tipo]})`).join(", ")}
+${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}` : ""}`;
+}
+
+/** Pide los ejercicios a la IA. Lanza un error si no llega una ficha utilizable. */
+export async function generarContenido(encargo: Encargo): Promise<Contenido> {
+  const cliente = new Anthropic({ maxRetries: 1 });
+  const mensaje = await cliente.beta.messages.parse(
+    {
+      model: MODELO,
+      max_tokens: 16_000,
+      system: SISTEMA,
+      messages: [{ role: "user", content: peticion(encargo) }],
+      output_config: { effort: "medium", format: betaZodOutputFormat(respuestaIA) },
+      // Si el modelo rechaza por error una petición, responde otro en la misma llamada.
+      // Haiku no admite esta opción.
+      ...(MODELO.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
+    },
+    { signal: AbortSignal.timeout(LIMITE_MS) },
+  );
+  if (mensaje.stop_reason !== "end_turn" || !mensaje.parsed_output) {
+    throw new Error(`Respuesta sin ficha: ${mensaje.stop_reason}`);
+  }
+  return revisar(mensaje.parsed_output);
+}
+
+const limpio = (texto: string) => texto.trim();
+const unicas = (palabras: string[]) => {
+  const vistas = new Set<string>();
+  return palabras.map(limpio).filter((p) => p && !vistas.has(p.toLowerCase()) && vistas.add(p.toLowerCase()));
+};
+
+/** Descarta lo que no se podría imprimir bien y deja la ficha en su forma guardada. */
+export function revisar(ia: z.infer<typeof respuestaIA>): Contenido {
+  const ejercicios: Ejercicio[] = [];
+  for (const e of ia.ejercicios) {
+    if (e.tipo === "lectura" && e.texto.trim() && e.preguntas.length) ejercicios.push(e);
+    if (e.tipo === "dictado" && e.texto.trim()) ejercicios.push(e);
+    if (e.tipo === "elegir") {
+      const items = e.items.flatMap(({ frase, subrayada, correcta, incorrectas }) => {
+        const opciones = unicas([correcta, ...incorrectas]).slice(0, 3);
+        if (!frase.trim() || !correcta.trim() || opciones.length < 2) return [];
+        const mezcladas = mezclar(opciones, frase);
+        return [{ frase, subrayada: frase.includes(subrayada) ? subrayada : "", opciones: mezcladas, correcta: mezcladas.indexOf(opciones[0]) }];
+      });
+      if (items.length) ejercicios.push({ ...e, items });
+    }
+    if (e.tipo === "completar") {
+      const items = e.items
+        .map((item) => ({ ...item, frase: item.frase.replace(/_{2,}/g, HUECO) }))
+        .filter((item) => item.respuesta.trim() && item.frase.split(HUECO).length === 2);
+      if (items.length) ejercicios.push({ ...e, items });
+    }
+    if (e.tipo === "clasificar") {
+      const todas = unicas(e.grupos.flatMap((g) => g.palabras)).map((p) => p.toLowerCase());
+      const grupos = e.grupos
+        .slice(0, 3)
+        .map((g) => ({ nombre: g.nombre, palabras: unicas(g.palabras).filter((p) => quitar(todas, p.toLowerCase())) }))
+        .filter((g) => g.palabras.length);
+      if (grupos.length >= 2) ejercicios.push({ ...e, grupos });
+    }
+  }
+  if (!ejercicios.length) throw new Error("La IA no ha devuelto ejercicios utilizables");
+  return esquemaContenido.parse({ ...ia, ejercicios });
+}
+
+function quitar(lista: string[], valor: string) {
+  const i = lista.indexOf(valor);
+  if (i < 0) return false;
+  lista.splice(i, 1);
+  return true;
+}
