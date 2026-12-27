@@ -86,11 +86,11 @@ ESCENAS = {
     'piratas': (CIELO, sol() + nube(385, 52, .9) + wave(W, 168, 7, 62, '#c9ebe7', 60, 10) + barco + wave(W, 186, 8, 74, TEAL, 60)),
     'animales': (CIELO, sol() + nube(410, 50, .9) + nube(560, 40, .7) + suelo(GREEN) + g(436, 178, 1.05, gato()) + g(536, 186, 1.2, perro()) + g(652, 180, 1.2, oveja())
         + g(600, 72, .8, bee()) + g(488, 56, .7, flyer(GOLD)) + hierba(380, 188) + hierba(486, 196) + hierba(588, 196) + hierba(716, 192)),
-    'espacio': ('#e9ecf8', ''.join(estrella(x, y, r) for x, y, r in ((392, 40, 8), (470, 26, 6), (560, 44, 9), (722, 96, 7), (404, 120, 6), (618, 120, 6), (300, 170, 5))) + p('M-6 196 Q190 170 420 182 T750 172 V212 H-6Z', '#c9cfd6')
+    'espacio': ('#e9ecf8', ''.join(estrella(x, y, r) for x, y, r in ((470, 26, 6), (560, 44, 9), (722, 96, 7), (412, 126, 6), (618, 120, 6), (300, 170, 5))) + p('M-6 196 Q190 170 420 182 T750 172 V212 H-6Z', '#c9cfd6')
         + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r*.36}" fill="#e9ecf8" stroke="{K}" stroke-width="2"/>' for x, y, r in ((390, 194, 16), (612, 192, 20), (520, 198, 10))) + g(676, 46, 1, planeta(26, SAND, True)) + g(428, 78, 1, planeta(14, TEAL)) + g(676, 150, .9, cohete(), 14) + g(520, 184, 1.12, astronauta())),
-    'bosque': (CIELO, sol(712, 32) + nube(356, 46, .8) + g(424, 178, 1.05, pino()) + g(684, 180, 1.1, pino()) + suelo('#cfe6bb') + g(486, 182, 1.32, arbol()) + g(626, 178, 1.2, arbol('#8fc27a')) + g(558, 188, 1.12, zorro())
+    'bosque': (CIELO, sol(712, 32) + nube(396, 46, .7) + g(424, 178, 1.05, pino()) + g(684, 180, 1.1, pino()) + suelo('#cfe6bb') + g(486, 182, 1.32, arbol()) + g(626, 178, 1.2, arbol('#8fc27a')) + g(558, 188, 1.12, zorro())
         + g(656, 192, .95, buho()) + g(430, 192, .9, seta()) + g(714, 194, .8, seta(GOLD)) + hierba(388, 190) + hierba(604, 198)),
-    'colegio': (CIELO, sol() + nube(352, 58, .8) + suelo('#cfe6bb') + g(540, 178, 1.12, cole()) + g(690, 180, .95, arbol()) + g(428, 192, .92, nino('#e0a982', CORAL, WOOD2, True, GOLD)) + g(646, 194, .92, nino('#b87a52', TEAL, K, False, CORAL)) + g(366, 190, .8, libros()) + g(710, 192, .7, lapiz(), 8)),
+    'colegio': (CIELO, sol() + nube(398, 52, .8) + suelo('#cfe6bb') + g(540, 178, 1.12, cole()) + g(690, 180, .95, arbol()) + g(428, 192, .92, nino('#e0a982', CORAL, WOOD2, True, GOLD)) + g(646, 194, .92, nino('#b87a52', TEAL, K, False, CORAL)) + g(366, 190, .8, libros()) + g(710, 192, .7, lapiz(), 8)),
 }
 
 destino = pathlib.Path(__file__).resolve().parent.parent / 'public' / 'dibujos'

@@ -133,7 +133,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .nombre span { line-height: 7.2mm; }
 .rotulo-hoja { position: relative; height: 51mm; border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }
 .rotulo-hoja img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rotulo-hoja div { position: absolute; left: 8mm; top: 4.5mm; width: 90mm; }
+.rotulo-hoja div { position: absolute; left: 8mm; top: 4.5mm; width: 84mm; }
 .rotulo-hoja strong { display: block; font: 400 33pt/1 "Lilita One"; text-wrap: balance; overflow-wrap: anywhere; }
 .rotulo-hoja div span { display: block; font-size: 11pt; font-weight: 400; line-height: 1.6; margin-top: 1.5mm; }
 .enunciado { display: flex; align-items: center; gap: 3mm; font-weight: 400; font-size: calc(var(--letra) + 1pt); line-height: 1.6; margin-bottom: 2mm; }
@@ -141,7 +141,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .moneda text { font: 20px "Lilita One"; fill: var(--tinta); }
 .lectura-titulo { font-weight: 400; font-size: calc(var(--letra) + 1pt); }
 .lectura-texto { white-space: pre-line; }
-.pregunta { line-height: 1.6; padding-top: 1.5mm; }
+.pregunta { line-height: 1.6; padding-top: 2.5mm; }
 .elegir { display: grid; grid-template-columns: 70mm repeat(var(--n), 1fr); gap: 3mm; align-items: center; line-height: 1.6; padding: .8mm 0; }
 .elegir.ancha { grid-template-columns: repeat(var(--n), 1fr); gap: 0 3mm; padding-bottom: 1.5mm; }
 .elegir.ancha p { grid-column: 1 / -1; }
