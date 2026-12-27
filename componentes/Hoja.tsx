@@ -8,6 +8,7 @@ const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
 const AIRE = 5; // mm mínimos antes de cada ejercicio
 const AIRE_EXTRA = 8; // mm que se pueden añadir para llenar la página
+const RESPUESTA_CORTA = 32; // letras que caben de sobra en un renglón
 
 type Bloque = { clave: string; nodo: ReactNode; inicio: boolean };
 type Medida = (typeof MEDIDAS)[Curso];
@@ -191,10 +192,10 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
           <p className="lectura-titulo">{ejercicio.titulo}</p>
           <p className="lectura-texto">{ejercicio.texto}</p>
         </>,
-        ejercicio.preguntas.map(({ pregunta }, i) => (
+        ejercicio.preguntas.map(({ pregunta, respuesta }, i) => (
           <div key={i}>
             <p className="pregunta">{pregunta}</p>
-            <Renglones n={medida.renglones} alto={medida.pauta} />
+            <Renglones n={respuesta && respuesta.length <= RESPUESTA_CORTA ? 1 : medida.renglones} alto={medida.pauta} />
           </div>
         )),
       );
@@ -267,14 +268,24 @@ function Palabras({ lista, caja = false }: { lista: string[]; caja?: boolean }) 
   );
 }
 
+/** En la letra escolar varios guiones bajos se juntan en uno: el hueco se dibuja. */
+function conHueco(texto: string) {
+  return texto.split(/_{2,}/).map((parte, i) => (
+    <Fragment key={i}>
+      {i > 0 && <span className="raya" />}
+      {parte}
+    </Fragment>
+  ));
+}
+
 function subrayar(frase: string, palabra: string) {
   const i = palabra ? frase.indexOf(palabra) : -1;
-  if (i < 0) return frase;
+  if (i < 0) return conHueco(frase);
   return (
     <>
-      {frase.slice(0, i)}
+      {conHueco(frase.slice(0, i))}
       <u>{palabra}</u>
-      {frase.slice(i + palabra.length)}
+      {conHueco(frase.slice(i + palabra.length))}
     </>
   );
 }

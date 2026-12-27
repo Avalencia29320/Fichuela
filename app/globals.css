@@ -142,11 +142,12 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .lectura-titulo { font-weight: 400; font-size: calc(var(--letra) + 1pt); }
 .lectura-texto { white-space: pre-line; }
 .pregunta { line-height: 1.6; padding-top: 2.5mm; }
-.elegir { display: grid; grid-template-columns: 70mm repeat(var(--n), 1fr); gap: 3mm; align-items: center; line-height: 1.6; padding: .8mm 0; }
+.elegir { display: grid; grid-template-columns: 78mm repeat(var(--n), 1fr); gap: 3mm; align-items: center; line-height: 1.6; padding: .8mm 0; }
 .elegir.ancha { grid-template-columns: repeat(var(--n), 1fr); gap: 0 3mm; padding-bottom: 1.5mm; }
 .elegir.ancha p { grid-column: 1 / -1; }
 .elegir b { font-weight: 300; text-align: center; }
 .elegir u { text-decoration-skip-ink: none; text-decoration-thickness: .5mm; text-underline-offset: 1.6mm; }
+.raya { display: inline-block; width: 12mm; margin: 0 .5mm; border-bottom: .3mm solid #44506a; }
 .palabras { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 7mm; line-height: 1.8; margin-bottom: 1.5mm; }
 .palabras.caja { border: .4mm solid var(--tinta); border-radius: 3.5mm; padding: 1mm 4mm; }
 .hueco { display: inline-block; vertical-align: baseline; width: 34mm; margin: 0 .3mm 0 1mm; border-block: .3mm solid #44506a; }

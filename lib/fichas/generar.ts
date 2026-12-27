@@ -70,14 +70,14 @@ const POR_CURSO: Record<Curso, string> = {
 - Los términos del curso sí se usan (sustantivo, individual, colectivo, sinónimo, antónimo, sílaba).`,
   3: `3.º de Primaria (8 años).
 - Lectura de 90 a 120 palabras y 3 preguntas; una de ellas pide pensar, no solo buscar en el texto.
-- Dictado de 30 a 40 palabras.
-- 5 frases en elegir y 5 en completar. En clasificar, 2 o 3 grupos de 4 palabras.`,
+- Dictado de 26 a 32 palabras.
+- 4 frases en elegir y 4 en completar. En clasificar, 2 o 3 grupos de 4 palabras.`,
 };
 
 const POR_ASIGNATURA: Record<Asignatura, string> = {
   lengua: "Lengua Castellana: vocabulario, gramática, ortografía y comprensión lectora propios del curso.",
   medio:
-    "Conocimiento del Medio (ciencias naturales y sociales) propio del curso en España. Los datos tienen que ser ciertos y sin excepciones que confundan. La ficha no lleva dibujos en los ejercicios: no pidas observar, rotular ni colorear.",
+    "Conocimiento del Medio (ciencias naturales y sociales) propio del curso en España. Los datos tienen que ser ciertos y sin excepciones que confundan, y las definiciones, las que daría un libro de texto del curso: un animal es vertebrado porque tiene columna vertebral, no solo «porque tiene huesos». La ficha no lleva dibujos en los ejercicios: no pidas observar, rotular ni colorear.",
 };
 
 const SISTEMA = `Eres una maestra de Primaria con mucha experiencia en colegios de España. Preparas fichas que otro maestro va a imprimir y repartir tal cual, así que cada ejercicio tiene que poder hacerse solo con lápiz y con lo que pone en la hoja.
@@ -86,10 +86,11 @@ Cómo es una buena ficha:
 - Un hilo conductor une la lectura y las frases de los ejercicios (los mismos personajes o el mismo lugar), con algo de gracia y sin ser infantiloide.
 - Se trabaja de verdad el contenido que pide el maestro. El tema de ambientación (piratas, espacio...) solo da el contexto.
 - Los enunciados son una orden corta y clara: «Rodea el antónimo de la palabra subrayada.»
+- Los nombres de los personajes cambian de una ficha a otra y son variados. Evita los que primero se te ocurren, como Lola, Nora, Tito o el abuelo Tomás.
 - Español de España, ortografía impecable, tildes y signos de apertura.
 
 Tipos de ejercicio:
-- lectura: un texto original con título y preguntas cuya respuesta se encuentra en él.
+- lectura: un texto original con título y preguntas cuya respuesta se encuentra en él. Cada pregunta admite una sola respuesta: si junto al río hay una rana y un caracol, no preguntes qué animal hay junto al río.
 - elegir: cada frase lleva una respuesta correcta y dos incorrectas del mismo tipo de palabra. Solo una puede ser válida; revisa que ninguna incorrecta sirva también. Si el enunciado habla de la palabra subrayada, rellena «subrayada».
 - completar: cada frase lleva un solo hueco ${HUECO} y cada respuesta es una o dos palabras. Las respuestas se imprimen mezcladas encima, así que ninguna se repite y cada una encaja en una sola frase.
 - clasificar: cada palabra pertenece claramente a un único grupo y no se repite.

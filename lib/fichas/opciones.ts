@@ -37,7 +37,7 @@ export type Dibujo = keyof typeof DIBUJOS;
 export const MEDIDAS: Record<Curso, { pauta: number; letra: number; letrasPorRenglon: number; renglones: number }> = {
   1: { pauta: 4, letra: 13, letrasPorRenglon: 22, renglones: 1 },
   2: { pauta: 3.2, letra: 11, letrasPorRenglon: 30, renglones: 1 },
-  3: { pauta: 2.8, letra: 10.5, letrasPorRenglon: 36, renglones: 2 },
+  3: { pauta: 2.8, letra: 10.5, letrasPorRenglon: 40, renglones: 2 },
 };
 
 /** Pasado este tiempo sin respuesta, la ficha se da por no completada. */
