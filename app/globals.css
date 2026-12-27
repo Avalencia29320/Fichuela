@@ -174,3 +174,11 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
   .hoja:last-child { break-after: auto; }
   .hoja.maestro { height: 296mm; }
 }
+
+/* iPhone y iPad no hacen caso de @page: ponen sus propios márgenes y reducen la hoja al 94 %.
+   Quedan unos 286 mm útiles de alto; una hoja de 297 mm se partía en dos. */
+@supports (-webkit-touch-callout: none) {
+  @media print {
+    .hoja, .hoja.maestro { height: 282mm; padding: 5mm 13mm 0; }
+  }
+}

@@ -327,7 +327,12 @@ function solucion(ejercicio: Ejercicio): string {
     case "lectura":
       return ejercicio.preguntas.map((p) => `${p.pregunta} ${p.respuesta}`).join("\n");
     case "elegir":
-      return ejercicio.items.map((item) => `${item.frase} → ${item.opciones[item.correcta] ?? ""}`).join("\n");
+      return ejercicio.items
+        .map(({ frase, opciones, correcta }) => {
+          const respuesta = (opciones[correcta] ?? "").toUpperCase();
+          return /_{2,}/.test(frase) ? frase.replace(/_{2,}/, respuesta) : `${frase} ${respuesta}`;
+        })
+        .join("\n");
     case "completar":
       return ejercicio.items.map((item) => item.frase.replace(HUECO, item.respuesta.toUpperCase())).join("\n");
     case "clasificar":
