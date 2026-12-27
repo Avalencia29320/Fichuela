@@ -127,7 +127,11 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .medidor { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 .medidor > div { width: 184mm; }
 .bloque { display: flow-root; }
-.pauta { position: relative; }
+.escolar { --arriba: 5.6mm; --abajo: 2.8mm; --renglon: 11mm; }
+.compacta { --arriba: 4.7mm; --abajo: 2.3mm; --renglon: 9.8mm; }
+.pauta { position: relative; height: calc(var(--arriba) + var(--alto) + var(--abajo)); }
+.pauta i { top: var(--arriba); }
+.pauta i + i { top: calc(var(--arriba) + var(--alto)); }
 .pauta i { position: absolute; left: 0; right: 0; border-top: .3mm solid #44506a; }
 .nombre { display: flex; gap: 3mm; align-items: flex-end; font-weight: 400; margin-bottom: 3mm; font-size: 11pt; }
 .nombre span { line-height: 7.2mm; }
@@ -151,7 +155,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .palabras { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 7mm; line-height: 1.8; margin-bottom: 1.5mm; }
 .palabras.caja { border: .4mm solid var(--tinta); border-radius: 3.5mm; padding: 1mm 4mm; }
 .hueco { display: inline-block; vertical-align: baseline; width: 34mm; margin: 0 .3mm 0 1mm; border-block: .3mm solid #44506a; }
-.completar { line-height: 11mm; }
+.completar { line-height: var(--renglon); }
 .grupos { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5mm; }
 .grupo { border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }
 .grupo > span { display: block; text-align: center; font-weight: 400; background: #fae3ae; border-bottom: .6mm solid var(--tinta); line-height: 9mm; }

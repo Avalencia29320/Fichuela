@@ -71,7 +71,7 @@ const POR_CURSO: Record<Curso, string> = {
   3: `3.º de Primaria (8 años).
 - Lectura de 90 a 120 palabras y 3 preguntas; una de ellas pide pensar, no solo buscar en el texto.
 - Dictado de 26 a 32 palabras.
-- 4 frases en elegir y 4 en completar. En clasificar, 2 o 3 grupos de 4 palabras.`,
+- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras o 3 grupos de 3.`,
 };
 
 const POR_ASIGNATURA: Record<Asignatura, string> = {

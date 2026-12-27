@@ -7,6 +7,7 @@ import { MEDIDAS, type Curso } from "@/lib/fichas/opciones";
 const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
 const AIRE = 5; // mm mínimos antes de cada ejercicio
+const AIRE_COMPACTO = 3.5; // lo mismo en la versión compacta
 const AIRE_EXTRA = 8; // mm que se pueden añadir para llenar la página
 const RESPUESTA_CORTA = 32; // letras que caben de sobra en un renglón
 
@@ -14,7 +15,10 @@ type Bloque = { clave: string; nodo: ReactNode; inicio: boolean };
 type Medida = (typeof MEDIDAS)[Curso];
 type Pagina = { indices: number[]; aire: number };
 
-/** La ficha en páginas A4: mide cada bloque y lo reparte sin partir ejercicios por la mitad. */
+/**
+ * La ficha en páginas A4: mide cada bloque y lo reparte sin partir ejercicios por la mitad.
+ * En 3.º se mide también con los renglones algo más juntos, y se usa así solo si ahorra una cara.
+ */
 export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso }) {
   const medida = MEDIDAS[curso];
   const bloques: Bloque[] = [
@@ -28,14 +32,19 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   const medidor = useRef<HTMLDivElement>(null);
   const marco = useRef<HTMLDivElement>(null);
   const [paginas, setPaginas] = useState<Pagina[]>([]);
+  const [compacta, setCompacta] = useState(false);
   const [escala, setEscala] = useState(1);
 
   const repartir = useCallback(() => {
-    const cajas = medidor.current?.firstElementChild?.children;
-    if (!cajas) return;
-    const altos = Array.from(cajas, (caja) => caja.getBoundingClientRect().height / MM);
-    const inicios = Array.from(cajas, (caja) => caja.hasAttribute("data-inicio"));
-    const nuevas = paginar(altos, inicios);
+    if (!medidor.current) return;
+    const [normal, junta] = Array.from(medidor.current.children, ({ children: cajas }, i) => {
+      const altos = Array.from(cajas, (caja) => caja.getBoundingClientRect().height / MM);
+      const inicios = Array.from(cajas, (caja) => caja.hasAttribute("data-inicio"));
+      return paginar(altos, inicios, i ? AIRE_COMPACTO : AIRE);
+    });
+    const ahorra = Boolean(junta) && junta.length < normal.length;
+    const nuevas = ahorra ? junta : normal;
+    setCompacta(ahorra);
     setPaginas((antes) => (JSON.stringify(antes) === JSON.stringify(nuevas) ? antes : nuevas));
   }, []);
 
@@ -61,17 +70,19 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   return (
     <div ref={marco}>
       <div className="medidor no-imprimir" aria-hidden inert ref={medidor}>
-        <div className="escolar" style={letra}>
-          {bloques.map(({ clave, nodo, inicio }) => (
-            <div className="bloque" key={clave} data-inicio={inicio ? "" : undefined}>
-              {nodo}
-            </div>
-          ))}
-        </div>
+        {(curso === 3 ? ["", " compacta"] : [""]).map((version) => (
+          <div className={`escolar${version}`} style={letra} key={version}>
+            {bloques.map(({ clave, nodo, inicio }) => (
+              <div className="bloque" key={clave} data-inicio={inicio ? "" : undefined}>
+                {nodo}
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
       <div className="hojas">
         {paginas.map(({ indices, aire }, n) => (
-          <section className="hoja escolar" key={n} style={{ ...letra, zoom: escala }} aria-label={`Página ${n + 1}`}>
+          <section className={`hoja escolar${compacta ? " compacta" : ""}`} key={n} style={{ ...letra, zoom: escala }} aria-label={`Página ${n + 1}`}>
             {indices.map((i, orden) =>
               bloques[i] ? (
                 <div className="bloque" key={bloques[i].clave} style={bloques[i].inicio && orden ? { marginTop: `${aire}mm` } : undefined}>
@@ -95,7 +106,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   );
 }
 
-function paginar(altos: number[], inicios: boolean[]): Pagina[] {
+function paginar(altos: number[], inicios: boolean[], minimo: number): Pagina[] {
   const paginas: { indices: number[]; alto: number; ejercicios: number }[] = [];
   let actual = { indices: [] as number[], alto: 0, ejercicios: 0 };
   const cerrar = () => {
@@ -107,19 +118,19 @@ function paginar(altos: number[], inicios: boolean[]): Pagina[] {
       // Un ejercicio que no cabe entero, pero ocupa menos de media página, pasa completo a la siguiente.
       let entero = alto;
       for (let j = i + 1; j < altos.length && !inicios[j]; j++) entero += altos[j];
-      if (actual.alto + AIRE + entero > ALTO_UTIL && entero < ALTO_UTIL / 2) cerrar();
+      if (actual.alto + minimo + entero > ALTO_UTIL && entero < ALTO_UTIL / 2) cerrar();
     }
-    const aire = inicios[i] && actual.indices.length ? AIRE : 0;
+    const aire = inicios[i] && actual.indices.length ? minimo : 0;
     if (actual.alto + aire + alto > ALTO_UTIL) cerrar();
     const separado = inicios[i] && actual.indices.length > 0;
     actual.indices.push(i);
-    actual.alto += alto + (separado ? AIRE : 0);
+    actual.alto += alto + (separado ? minimo : 0);
     actual.ejercicios += separado ? 1 : 0;
   });
   cerrar();
   return paginas.map(({ indices, alto, ejercicios }) => ({
     indices,
-    aire: AIRE + (ejercicios ? Math.min(AIRE_EXTRA, Math.max(0, ALTO_UTIL - alto) / ejercicios) : 0),
+    aire: minimo + (ejercicios ? Math.min(AIRE_EXTRA, Math.max(0, ALTO_UTIL - alto) / ejercicios) : 0),
   }));
 }
 
@@ -145,12 +156,14 @@ function Encabezado({ contenido }: { contenido: Contenido }) {
   );
 }
 
-/** Dos líneas separadas `alto` mm: la letra pequeña cabe justo entre ellas. */
-function Pauta({ alto, arriba = 5.6, abajo = 2.8, style }: { alto: number; arriba?: number; abajo?: number; style?: CSSProperties }) {
+/** Dos líneas separadas `alto` mm: la letra pequeña cabe justo entre ellas. El aire de alrededor está en globals.css. */
+function Pauta({ alto, arriba, abajo, style }: { alto: number; arriba?: number; abajo?: number; style?: CSSProperties }) {
+  const aire: Record<string, string> = arriba === undefined ? {} : { "--arriba": `${arriba}mm`, "--abajo": `${abajo}mm` };
+  const medidas: CSSProperties = { ...style, ...aire, ...({ "--alto": `${alto}mm` } as CSSProperties) };
   return (
-    <div className="pauta" style={{ height: `${arriba + alto + abajo}mm`, ...style }}>
-      <i style={{ top: `${arriba}mm` }} />
-      <i style={{ top: `${arriba + alto}mm` }} />
+    <div className="pauta" style={medidas}>
+      <i />
+      <i />
     </div>
   );
 }
