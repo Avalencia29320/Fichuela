@@ -14,7 +14,7 @@ import { idUsuario } from "@/lib/supabase/servidor";
 export const metadata: Metadata = { title: "Ficha" };
 export const maxDuration = 180;
 
-export default async function PaginaFicha({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaFicha({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pdf?: string }> }) {
   if (!(await idUsuario())) redirect("/login");
   const { id } = await params;
   const ficha = await leerFicha(id);
@@ -49,6 +49,7 @@ export default async function PaginaFicha({ params }: { params: Promise<{ id: st
     <MesaFicha
       id={ficha.id}
       curso={ficha.curso}
+      falloPdf={(await searchParams).pdf === "fallo"}
       inicial={ficha.contenido ?? enBlanco}
       arriba={
         <>

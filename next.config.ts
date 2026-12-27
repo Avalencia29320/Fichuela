@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // El navegador que crea los PDF viaja entero y solo con la ruta que lo usa.
+  serverExternalPackages: ["@sparticuz/chromium", "playwright-core"],
+  outputFileTracingIncludes: { "/app/ficha/*/pdf": ["./node_modules/@sparticuz/chromium/bin/**"] },
   async headers() {
     return [
       {

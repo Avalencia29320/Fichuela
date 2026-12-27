@@ -16,10 +16,13 @@ const MENSAJES: Record<Guardado, string> = {
   fallo: "No se han guardado los últimos cambios. Revisa la conexión.",
 };
 
+const PREPARAR_PDF_MS = 12_000; // lo que suele tardar en empezar la descarga
+
 /** Editor a un lado y hoja al otro. Guarda solo, de uno en uno y siempre lo último. */
-export function MesaFicha({ id, curso, inicial, arriba, abajo }: { id: string; curso: Curso; inicial: Contenido; arriba: ReactNode; abajo: ReactNode }) {
+export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id: string; curso: Curso; inicial: Contenido; falloPdf: boolean; arriba: ReactNode; abajo: ReactNode }) {
   const [contenido, setContenido] = useState(inicial);
   const [guardado, setGuardado] = useState<Guardado>("quieto");
+  const [pdf, setPdf] = useState<"quieto" | "preparando" | "fallo">(falloPdf ? "fallo" : "quieto");
   const pendiente = useRef<Contenido | null>(null);
   const ocupado = useRef(false);
   const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -51,6 +54,16 @@ export function MesaFicha({ id, curso, inicial, arriba, abajo }: { id: string; c
     reloj.current = setTimeout(guardar, 700);
   }
 
+  /** El PDF se hace con lo guardado, así que antes se guarda lo último que se haya escrito. */
+  async function descargar() {
+    setPdf("preparando");
+    while (ocupado.current) await new Promise((seguir) => setTimeout(seguir, 100));
+    await guardar();
+    if (pendiente.current) return setPdf("fallo");
+    window.location.assign(`/app/ficha/${id}/pdf`);
+    setTimeout(() => setPdf("quieto"), PREPARAR_PDF_MS);
+  }
+
   useEffect(() => {
     const avisar = (e: BeforeUnloadEvent) => pendiente.current && e.preventDefault();
     window.addEventListener("beforeunload", avisar);
@@ -76,9 +89,21 @@ export function MesaFicha({ id, curso, inicial, arriba, abajo }: { id: string; c
         {abajo}
       </div>
       <div className="papel">
-        <button type="button" className="boton fuerte no-imprimir" onClick={() => window.print()}>
-          Imprimir o guardar en PDF
-        </button>
+        <div className="botones no-imprimir">
+          <button type="button" className="boton fuerte" onClick={descargar} disabled={pdf === "preparando"}>
+            {pdf === "preparando" ? "Preparando el PDF…" : "Descargar PDF"}
+          </button>
+          <button type="button" className="boton" onClick={() => window.print()}>
+            Imprimir
+          </button>
+          <p className={pdf === "fallo" ? "error" : "nota"} role="status">
+            {pdf === "fallo"
+              ? "No se ha podido crear el PDF. Prueba otra vez o pulsa Imprimir."
+              : pdf === "preparando"
+                ? "Tarda unos segundos. La descarga empieza sola."
+                : "En el móvil, descarga el PDF: sale a tamaño exacto."}
+          </p>
+        </div>
         <div className="visor">
           <Hoja contenido={contenido} curso={curso} />
         </div>
