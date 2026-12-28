@@ -1,6 +1,7 @@
-"""Genera los dibujos de cabecera en public/dibujos. Uso: python3 herramientas/dibujos.py"""
+"""Genera los dibujos de cabecera en public/dibujos y, solo con línea, en public/dibujos/negro. Uso: python3 herramientas/dibujos.py"""
 import math
 import pathlib
+import re
 from piezas import *
 
 W, H = 744, 206
@@ -104,6 +105,9 @@ ESCENAS = {
 }
 
 destino = pathlib.Path(__file__).resolve().parent.parent / 'public' / 'dibujos'
-destino.mkdir(parents=True, exist_ok=True)
+(destino / 'negro').mkdir(parents=True, exist_ok=True)
 for nombre, (fondo, cuerpo) in ESCENAS.items():
-    (destino / f'{nombre}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><rect width="{W}" height="{H}" fill="{fondo}"/>{cuerpo}</svg>')
+    dibujo = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}"><rect width="{W}" height="{H}" fill="{fondo}"/>{cuerpo}</svg>')
+    (destino / f'{nombre}.svg').write_text(dibujo)
+    # Para fotocopiar y colorear: todo lo que no es línea pasa a blanco.
+    (destino / 'negro' / f'{nombre}.svg').write_text(re.sub(r'#[0-9a-f]{6}\b', lambda color: '#000' if color[0] == K else '#fff', dibujo))

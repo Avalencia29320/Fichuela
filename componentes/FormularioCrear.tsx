@@ -13,7 +13,9 @@ export function FormularioCrear({ letra: ultima }: { letra: Letra }) {
   const [ajustes, setAjustes] = useState<Ajuste[]>([]);
   const [letra, setLetra] = useState(ultima);
   const [comprension, setComprension] = useState(false);
+  const [vez, setVez] = useState(0);
   const alVaciar = () => {
+    setVez((antes) => antes + 1); // el selector de necesidades vuelve a empezar
     setAjustes([]);
     setComprension(false);
   };
@@ -64,7 +66,9 @@ export function FormularioCrear({ letra: ultima }: { letra: Letra }) {
       </div>
       <details>
         <summary>
-          <u>Elegir ejercicios y adaptar a mi clase</u> (opcional)
+          <span>
+            <u>Elegir ejercicios y adaptar a mi clase</u> (opcional)
+          </span>
         </summary>
         <div className="adaptar">
           <fieldset>
@@ -80,8 +84,8 @@ export function FormularioCrear({ letra: ultima }: { letra: Letra }) {
           </fieldset>
           {comprension && <p>Comprensión lectora: un texto más largo con preguntas, verdadero o falso, ordenar lo que pasa y vocabulario.</p>}
           <fieldset hidden={comprension}>
-            <legend>Ejercicios (con más de cinco, la ficha puede pasar de dos caras)</legend>
-            <div className="casillas">
+            <legend>Ejercicios</legend>
+            <div className="casillas columnas">
               {Object.entries(TIPOS).map(([valor, nombre]) => (
                 <label key={valor}>
                   <input type="checkbox" name="tipos" value={valor} defaultChecked={TIPOS_INICIALES.includes(valor as Tipo)} />
@@ -89,11 +93,9 @@ export function FormularioCrear({ letra: ultima }: { letra: Letra }) {
                 </label>
               ))}
             </div>
+            <p className="nota">Con más de cinco, la ficha puede pasar de dos caras.</p>
           </fieldset>
-          <fieldset>
-            <legend>Necesidades especiales</legend>
-            <Ajustes marcados={ajustes} alCambiar={setAjustes} />
-          </fieldset>
+          <Ajustes key={vez} marcados={ajustes} alCambiar={setAjustes} />
           <div>
             <label htmlFor="nota">Algo más sobre tu clase</label>
             <textarea id="nota" name="nota" rows={2} maxLength={300} placeholder="Por ejemplo: les cuesta leer frases largas" aria-describedby="aviso-nota" />

@@ -43,7 +43,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   const compactable = curso === 3 && !con("espacio") && !con("grande") && !con("menos");
   const porHoja = con("menos") ? 2 : Infinity;
   const sinDibujo = con("limpia");
-  const clase = `escolar${con("espacio") ? " holgada" : ""}`;
+  const clase = `escolar${con("espacio") ? " holgada" : ""}${contenido.tinta === "negra" ? " negra" : ""}`;
   const bloques: Bloque[] = [
     { clave: "cabecera", nodo: <Encabezado contenido={contenido} />, inicio: false },
     ...contenido.ejercicios.flatMap((ejercicio, i) =>
@@ -197,7 +197,7 @@ function Encabezado({ contenido }: { contenido: Contenido }) {
       </div>
       <div className={`rotulo-hoja${limpia ? " limpia" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {!limpia && <img src={`/dibujos/${contenido.dibujo}.svg`} alt="" />}
+        {!limpia && <img src={`/dibujos/${contenido.tinta === "negra" ? "negro/" : ""}${contenido.dibujo}.svg`} alt="" />}
         <div>
           <strong style={{ fontSize: largo > 45 ? "18pt" : largo > 28 ? "25pt" : undefined }}>{contenido.titulo}</strong>
           <span>{contenido.subtitulo}</span>
@@ -253,8 +253,8 @@ function Enunciado({ n, texto, marcado }: { n: number; texto: string; marcado: b
   return (
     <div className={`enunciado${texto.includes("\n") ? " pasos-enunciado" : ""}`}>
       <svg className="moneda" viewBox="0 0 40 40" aria-hidden>
-        <circle cx="20" cy="20" r="18" fill="#fff" stroke="#1f2a44" strokeWidth="2.4" />
-        <circle cx="20" cy="20" r="14" fill="none" stroke="#1f2a44" strokeWidth="1.2" strokeDasharray="2 2.4" />
+        <circle cx="20" cy="20" r="18" fill="#fff" stroke="currentColor" strokeWidth="2.4" />
+        <circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 2.4" />
         <text x="20" y="27" textAnchor="middle">
           {n}
         </text>

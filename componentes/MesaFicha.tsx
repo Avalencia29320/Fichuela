@@ -107,6 +107,10 @@ export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id:
           <button type="button" className="boton" onClick={() => window.print()}>
             Imprimir
           </button>
+          <label className="tinta">
+            <input type="checkbox" checked={contenido.tinta === "negra"} onChange={(e) => cambiar({ ...contenido, tinta: e.target.checked ? "negra" : "color" })} />
+            En blanco y negro, para fotocopiar
+          </label>
           <p className={pdf === "fallo" ? "error" : "nota"} role="status">
             {pdf === "fallo"
               ? "No se ha podido crear el PDF. Prueba otra vez o pulsa Imprimir."

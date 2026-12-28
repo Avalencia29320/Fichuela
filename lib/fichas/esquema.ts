@@ -61,6 +61,7 @@ export const esquemaContenido = z.object({
   subtitulo: corto,
   dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]),
   letra: z.enum(LISTA_LETRAS).default("escolar"), // las fichas antiguas no la traen
+  tinta: z.enum(["color", "negra"]).default("color"), // «negra»: solo línea, para fotocopiar
   ajustes: z.array(z.enum(LISTA_AJUSTES)).max(LISTA_AJUSTES.length).default([]),
   ejercicios: z.array(esquemaEjercicio).max(10),
 });
@@ -69,7 +70,7 @@ export type Ejercicio = z.infer<typeof esquemaEjercicio>;
 export type Contenido = z.infer<typeof esquemaContenido>;
 
 /** La ficha antes de tener ejercicios. */
-export const enBlanco = (tema: string, letra: Letra = "escolar", ajustes: Ajuste[] = []): Contenido => ({ titulo: tema.slice(0, 60), subtitulo: "", dibujo: "colegio", letra, ajustes, ejercicios: [] });
+export const enBlanco = (tema: string, letra: Letra = "escolar", ajustes: Ajuste[] = []): Contenido => ({ titulo: tema.slice(0, 60), subtitulo: "", dibujo: "colegio", letra, tinta: "color", ajustes, ejercicios: [] });
 
 /** El hueco de una frase de «completar». */
 export const HUECO = "___";

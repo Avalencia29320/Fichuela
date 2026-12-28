@@ -57,7 +57,7 @@ El contrato de arriba manda sobre todo lo demás. La persona dueña del proyecto
 - Adaptaciones: `AJUSTES` y `NECESIDADES` en `lib/fichas/opciones.ts`. La necesidad elegida nunca se guarda ni sale en la hoja, el PDF o el nombre del archivo. Los ajustes van dentro de `contenido`, sin cambiar las tablas.
 - Comprensión lectora: en `tipos` se guarda `comprension` y la app elige los ejercicios (`TIPOS_COMPRENSION`). No es un tipo de ejercicio.
 - `app/api/latido/route.ts` y `vercel.json`: consulta programada para que Supabase no pause el proyecto.
-- `herramientas/dibujos.py`: genera los dibujos de `public/dibujos`.
+- `herramientas/dibujos.py`: genera los dibujos de `public/dibujos` y su versión de solo línea, para fotocopiar.
 
 ## Antes de subir cambios
 

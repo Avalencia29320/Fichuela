@@ -101,8 +101,8 @@ async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encarg
   if (!permitido) return dejarSinEjercicios(supabase, id, "limite");
   after(async () => {
     try {
-      const { letra, ajustes } = base;
-      const contenido = { ...(await generarContenido(encargo, base)), letra, ajustes };
+      const { letra, tinta, ajustes } = base;
+      const contenido = { ...(await generarContenido(encargo, base)), letra, tinta, ajustes };
       const { error } = await supabase
         .from("fichas")
         .update({ contenido, estado: "lista", motivo: null })
