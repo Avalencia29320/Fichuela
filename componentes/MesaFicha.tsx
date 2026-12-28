@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { guardarContenido } from "@/app/app/acciones";
 import type { Contenido } from "@/lib/fichas/esquema";
@@ -22,6 +23,7 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
   const [contenido, setContenido] = useState(inicial);
   const [guardado, setGuardado] = useState<Guardado>("quieto");
   const [pdf, setPdf] = useState<"quieto" | "preparando" | "fallo">(falloPdf ? "fallo" : "quieto");
+  const router = useRouter();
   const ultimo = useRef(inicial);
   const pendiente = useRef<Contenido | null>(null);
   const ocupado = useRef(false);
@@ -57,12 +59,16 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
 
   const otro = useOtroEjercicio(id, comprension, ultimo, cambiar);
 
-  /** El PDF se hace con lo guardado, así que antes se guarda lo último que se haya escrito. */
-  async function descargar() {
-    setPdf("preparando");
+  /** El PDF y el dictado leen lo guardado, así que antes se guarda lo último que se haya escrito. */
+  async function guardarYa() {
     while (ocupado.current) await new Promise((seguir) => setTimeout(seguir, 100));
     await guardar();
-    if (pendiente.current) return setPdf("fallo");
+    return !pendiente.current;
+  }
+
+  async function descargar() {
+    setPdf("preparando");
+    if (!(await guardarYa())) return setPdf("fallo");
     // Se pide sin salir de la ficha: si algo falla, el maestro ve el aviso aquí y no una página de error.
     try {
       const respuesta = await fetch(`/app/ficha/${id}/pdf`);
@@ -112,6 +118,11 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
           <button type="button" className="boton" onClick={() => window.print()}>
             Imprimir
           </button>
+          {contenido.ejercicios.some((e) => e.tipo === "dictado" && e.texto.trim()) && (
+            <button type="button" className="boton" onClick={async () => (await guardarYa()) && router.push(`/app/ficha/${id}/dictado`)}>
+              Dictar con voz en la pizarra
+            </button>
+          )}
           <label className="tinta">
             <input type="checkbox" checked={contenido.tinta === "negra"} onChange={(e) => cambiar({ ...contenido, tinta: e.target.checked ? "negra" : "color" })} />
             En blanco y negro, para fotocopiar
