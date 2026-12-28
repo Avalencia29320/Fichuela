@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { enBlanco, esquemaContenido, type Contenido } from "@/lib/fichas/esquema";
 import { generarContenido, hayClaveIA, type Encargo } from "@/lib/fichas/generar";
-import { ASIGNATURAS, ESPERA_MAXIMA_MS, LETRAS, LISTA_TIPOS, NIVELES, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, ESPERA_MAXIMA_MS, LETRAS, LISTA_TIPOS, NIVELES, TIPOS_INICIALES, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
 import { crearCliente, idUsuario } from "@/lib/supabase/servidor";
 
 type Cliente = Awaited<ReturnType<typeof crearCliente>>;
@@ -26,7 +26,7 @@ export async function crearFicha(_: EstadoCrear, datos: FormData): Promise<Estad
     curso: ([1, 2, 3].includes(curso) ? curso : 2) as Curso,
     asignatura: (asignatura in ASIGNATURAS ? asignatura : "lengua") as Asignatura,
     nivel: (nivel in NIVELES ? nivel : "normal") as Nivel,
-    tipos: tipos.length ? tipos : LISTA_TIPOS,
+    tipos: tipos.length ? tipos : TIPOS_INICIALES,
     nota: String(datos.get("nota") ?? "").trim().slice(0, 300),
   };
 

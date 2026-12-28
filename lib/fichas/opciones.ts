@@ -15,11 +15,15 @@ export const TIPOS = {
   lectura: "Lectura con preguntas",
   elegir: "Elegir respuesta",
   completar: "Completar",
+  unir: "Unir con flechas",
+  definiciones: "Definiciones",
   clasificar: "Clasificar",
   dictado: "Dictado",
 } as const;
 export type Tipo = keyof typeof TIPOS;
 export const LISTA_TIPOS = Object.keys(TIPOS) as Tipo[];
+/** Los que lleva una ficha si el maestro no toca nada: con más, no cabría en dos caras. */
+export const TIPOS_INICIALES: Tipo[] = ["lectura", "elegir", "completar", "clasificar", "dictado"];
 
 export const DIBUJOS = {
   piratas: "Piratas",

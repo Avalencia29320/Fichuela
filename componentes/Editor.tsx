@@ -118,6 +118,37 @@ function Campos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: 
           {e.items.length < 12 && <Otra nombre="frase" onClick={() => alCambiar({ ...e, items: [...e.items, { frase: `${HUECO}`, respuesta: "" }] })} />}
         </>
       );
+    case "unir":
+      return (
+        <>
+          <p className="nota">Escribe cada pareja junta. La hoja desordena la columna de la derecha.</p>
+          {e.parejas.map((pareja, i) => {
+            const poner = (cambios: Partial<typeof pareja>) => alCambiar({ ...e, parejas: cambiar(e.parejas, i, { ...pareja, ...cambios }) });
+            return (
+              <Item key={i} nombre="pareja" quitar={() => alCambiar({ ...e, parejas: sin(e.parejas, i) })}>
+                <Campo rotulo={`Pareja ${i + 1}, a la izquierda`} valor={pareja.izquierda} max={60} alCambiar={(izquierda) => poner({ izquierda })} />
+                <Campo rotulo="A la derecha" valor={pareja.derecha} max={90} alCambiar={(derecha) => poner({ derecha })} />
+              </Item>
+            );
+          })}
+          {e.parejas.length < 8 && <Otra nombre="pareja" onClick={() => alCambiar({ ...e, parejas: [...e.parejas, { izquierda: "", derecha: "" }] })} />}
+        </>
+      );
+    case "definiciones":
+      return (
+        <>
+          {e.items.map((item, i) => {
+            const poner = (cambios: Partial<typeof item>) => alCambiar({ ...e, items: cambiar(e.items, i, { ...item, ...cambios }) });
+            return (
+              <Item key={i} nombre="definición" quitar={() => alCambiar({ ...e, items: sin(e.items, i) })}>
+                <Campo rotulo={`Definición ${i + 1}`} valor={item.definicion} max={160} alCambiar={(definicion) => poner({ definicion })} />
+                <Campo rotulo="Palabra" valor={item.palabra} max={40} alCambiar={(palabra) => poner({ palabra })} />
+              </Item>
+            );
+          })}
+          {e.items.length < 10 && <Otra nombre="definición" onClick={() => alCambiar({ ...e, items: [...e.items, { definicion: "", palabra: "" }] })} />}
+        </>
+      );
     case "clasificar":
       return e.grupos.map((grupo, i) => (
         <div className="item" key={i}>

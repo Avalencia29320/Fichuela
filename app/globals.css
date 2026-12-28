@@ -170,6 +170,13 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .palabras.caja { border: .4mm solid var(--tinta); border-radius: 3.5mm; padding: 1mm 4mm; }
 .hueco { display: inline-block; vertical-align: baseline; width: 34mm; margin: 0 .3mm 0 1mm; border-block: .3mm solid #44506a; }
 .completar { line-height: var(--renglon); }
+.unir { display: grid; grid-template-columns: auto 3mm minmax(24mm, 1fr) 3mm minmax(0, auto); align-items: center; row-gap: 3.2mm; line-height: 1.5; padding: 1mm 0; }
+.unir span { max-width: 72mm; }
+.unir i { width: 2.4mm; height: 2.4mm; border-radius: 50%; background: var(--tinta); print-color-adjust: exact; }
+.unir i:nth-of-type(even) { grid-column: 4; }
+.unir span:nth-of-type(even) { padding-left: 2mm; }
+.unir span:nth-of-type(odd) { padding-right: 2mm; }
+.definicion { display: grid; grid-template-columns: minmax(0, 1fr) 52mm; gap: 5mm; align-items: center; line-height: 1.5; }
 .grupos { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5mm; }
 .grupo { border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }
 .grupo > span { display: block; text-align: center; font-weight: var(--gruesa); background: #fae3ae; border-bottom: .6mm solid var(--tinta); line-height: 9mm; }

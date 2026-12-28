@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { crearFicha } from "@/app/app/acciones";
-import { ASIGNATURAS, CURSOS, NIVELES, TIPOS, type Letra } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, CURSOS, NIVELES, TIPOS, TIPOS_INICIALES, type Letra, type Tipo } from "@/lib/fichas/opciones";
 import { Enviar } from "./Enviar";
 import { OpcionesLetra } from "./OpcionesLetra";
 
@@ -53,7 +53,7 @@ export function FormularioCrear({ letra }: { letra: Letra }) {
       </div>
       <details>
         <summary>
-          <u>Adaptar a mi clase</u> (opcional)
+          <u>Elegir ejercicios y adaptar a mi clase</u> (opcional)
         </summary>
         <div className="adaptar">
           <fieldset>
@@ -68,11 +68,11 @@ export function FormularioCrear({ letra }: { letra: Letra }) {
             </div>
           </fieldset>
           <fieldset>
-            <legend>Ejercicios</legend>
+            <legend>Ejercicios (con más de cinco, la ficha puede pasar de dos caras)</legend>
             <div className="casillas">
               {Object.entries(TIPOS).map(([valor, nombre]) => (
                 <label key={valor}>
-                  <input type="checkbox" name="tipos" value={valor} defaultChecked />
+                  <input type="checkbox" name="tipos" value={valor} defaultChecked={TIPOS_INICIALES.includes(valor as Tipo)} />
                   {nombre}
                 </label>
               ))}

@@ -31,6 +31,16 @@ const completar = z.object({
   enunciado: corto,
   items: z.array(z.object({ frase: corto, respuesta: corto })).max(12),
 });
+const unir = z.object({
+  tipo: z.literal("unir"),
+  enunciado: corto,
+  parejas: z.array(z.object({ izquierda: corto, derecha: corto })).max(8),
+});
+const definiciones = z.object({
+  tipo: z.literal("definiciones"),
+  enunciado: corto,
+  items: z.array(z.object({ definicion: corto, palabra: corto })).max(10),
+});
 const clasificar = z.object({
   tipo: z.literal("clasificar"),
   enunciado: corto,
@@ -38,7 +48,7 @@ const clasificar = z.object({
 });
 const dictado = z.object({ tipo: z.literal("dictado"), enunciado: corto, texto: largo });
 
-export const esquemaEjercicio = z.discriminatedUnion("tipo", [lectura, elegir, completar, clasificar, dictado]);
+export const esquemaEjercicio = z.discriminatedUnion("tipo", [lectura, elegir, completar, unir, definiciones, clasificar, dictado]);
 export const esquemaContenido = z.object({
   titulo: corto,
   subtitulo: corto,
@@ -65,6 +75,10 @@ export function ejercicioVacio(tipo: Tipo): Ejercicio {
       return { tipo, enunciado: "Rodea la respuesta correcta.", items: [itemElegir()] };
     case "completar":
       return { tipo, enunciado: "Completa las frases con estas palabras.", items: [{ frase: `Escribe aquí ${HUECO}.`, respuesta: "" }] };
+    case "unir":
+      return { tipo, enunciado: "Une cada palabra con su pareja.", parejas: [{ izquierda: "", derecha: "" }] };
+    case "definiciones":
+      return { tipo, enunciado: "Lee y escribe la palabra que corresponde.", items: [{ definicion: "", palabra: "" }] };
     case "clasificar":
       return {
         tipo,
@@ -81,6 +95,15 @@ export function ejercicioVacio(tipo: Tipo): Ejercicio {
 
 export function itemElegir() {
   return { frase: "", subrayada: "", opciones: ["", "", ""], correcta: 0 };
+}
+
+/** El orden de la columna derecha de «unir». Ninguna pareja queda justo enfrente. */
+export function ordenDerecha(parejas: { izquierda: string }[]): number[] {
+  const orden = mezclar(parejas.map((_, i) => i), parejas.map((p) => p.izquierda).join());
+  // Cada elemento pasa al sitio del siguiente de la lista mezclada: así nunca se queda en el suyo.
+  const sitio: number[] = [];
+  orden.forEach((i, k) => (sitio[i] = orden[(k + 1) % orden.length]));
+  return sitio;
 }
 
 /** Mezcla siempre igual para el mismo texto: la hoja no cambia al volver a abrirla. */

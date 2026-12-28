@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { HUECO, mezclar, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
+import { HUECO, mezclar, ordenDerecha, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
 import { LETRAS, MEDIDAS, type Curso, type Letra } from "@/lib/fichas/opciones";
 
 const MM = 96 / 25.4;
@@ -253,6 +253,38 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
         resto,
       );
     }
+    case "unir": {
+      const { parejas } = ejercicio;
+      // La flecha cruza el ejercicio entero: va en un solo bloque para que no se parta entre dos hojas.
+      return juntar(
+        <div className="unir">
+          {ordenDerecha(parejas).map((j, i) => (
+            <Fragment key={i}>
+              <span>{parejas[i].izquierda}</span>
+              <i />
+              <i />
+              <span>{parejas[j].derecha}</span>
+            </Fragment>
+          ))}
+        </div>,
+      );
+    }
+    case "definiciones": {
+      const palabras = ejercicio.items.map((item) => item.palabra).filter(Boolean);
+      const [primero, ...resto] = ejercicio.items.map((item, i) => (
+        <div key={i} className="definicion">
+          <p>{item.definicion}</p>
+          <Pauta alto={medida.pauta} />
+        </div>
+      ));
+      return juntar(
+        <>
+          {palabras.length > 0 && <Palabras lista={mezclar(palabras, palabras.join())} caja />}
+          {primero}
+        </>,
+        resto,
+      );
+    }
     case "clasificar": {
       const palabras = ejercicio.grupos.flatMap((grupo) => grupo.palabras).filter(Boolean);
       const lineas = Math.max(2, ...ejercicio.grupos.map((grupo) => grupo.palabras.length));
@@ -344,6 +376,10 @@ function solucion(ejercicio: Ejercicio): string {
         .join("\n");
     case "completar":
       return ejercicio.items.map((item) => item.frase.replace(HUECO, item.respuesta.toUpperCase())).join("\n");
+    case "unir":
+      return ejercicio.parejas.map((pareja) => `${pareja.izquierda}: ${pareja.derecha}`).join("\n");
+    case "definiciones":
+      return ejercicio.items.map((item) => `${item.definicion} ${item.palabra.toUpperCase()}`).join("\n");
     case "clasificar":
       return ejercicio.grupos.map((grupo) => `${grupo.nombre}: ${grupo.palabras.join(", ")}`).join("\n");
     case "dictado":

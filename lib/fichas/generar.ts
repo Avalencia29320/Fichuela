@@ -15,63 +15,84 @@ export const hayClaveIA = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
 // Lo que se le pide a la IA. Es algo distinto de lo que se guarda: aquí la respuesta
 // correcta va aparte y la app la mezcla con las demás, para que no caiga siempre en el mismo sitio.
-const respuestaIA = z.object({
-  titulo: z.string().describe("Título de la ficha, atractivo y corto: como mucho 30 caracteres"),
-  subtitulo: z.string().describe("El contenido que se trabaja, como mucho 45 caracteres"),
-  dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]).describe("El dibujo de cabecera que mejor encaja"),
-  ejercicios: z.array(
-    z.discriminatedUnion("tipo", [
+const EJERCICIOS_IA = {
+  lectura: z.object({
+    tipo: z.literal("lectura"),
+    enunciado: z.string(),
+    titulo: z.string(),
+    texto: z.string(),
+    preguntas: z.array(z.object({ pregunta: z.string(), respuesta: z.string() })),
+  }),
+  elegir: z.object({
+    tipo: z.literal("elegir"),
+    enunciado: z.string(),
+    items: z.array(
       z.object({
-        tipo: z.literal("lectura"),
-        enunciado: z.string(),
-        titulo: z.string(),
-        texto: z.string(),
-        preguntas: z.array(z.object({ pregunta: z.string(), respuesta: z.string() })),
+        frase: z.string(),
+        subrayada: z.string().describe("Palabra de la frase que va subrayada, copiada igual, o cadena vacía"),
+        correcta: z.string(),
+        incorrectas: z.array(z.string()).describe("Exactamente dos"),
       }),
+    ),
+  }),
+  completar: z.object({
+    tipo: z.literal("completar"),
+    enunciado: z.string(),
+    items: z.array(
+      z.object({ frase: z.string().describe(`Frase con un solo hueco escrito ${HUECO}`), respuesta: z.string() }),
+    ),
+  }),
+  unir: z.object({
+    tipo: z.literal("unir"),
+    enunciado: z.string(),
+    parejas: z.array(
       z.object({
-        tipo: z.literal("elegir"),
-        enunciado: z.string(),
-        items: z.array(
-          z.object({
-            frase: z.string(),
-            subrayada: z.string().describe("Palabra de la frase que va subrayada, copiada igual, o cadena vacía"),
-            correcta: z.string(),
-            incorrectas: z.array(z.string()).describe("Exactamente dos"),
-          }),
-        ),
+        izquierda: z.string().describe("Una o dos palabras"),
+        derecha: z.string().describe("Su pareja: una palabra o una definición de como mucho 45 caracteres"),
       }),
-      z.object({
-        tipo: z.literal("completar"),
-        enunciado: z.string(),
-        items: z.array(
-          z.object({ frase: z.string().describe(`Frase con un solo hueco escrito ${HUECO}`), respuesta: z.string() }),
-        ),
-      }),
-      z.object({
-        tipo: z.literal("clasificar"),
-        enunciado: z.string(),
-        grupos: z.array(z.object({ nombre: z.string(), palabras: z.array(z.string()) })),
-      }),
-      z.object({ tipo: z.literal("dictado"), enunciado: z.string(), texto: z.string() }),
-    ]),
-  ),
-});
+    ),
+  }),
+  definiciones: z.object({
+    tipo: z.literal("definiciones"),
+    enunciado: z.string(),
+    items: z.array(
+      z.object({ definicion: z.string().describe("Como mucho 90 caracteres, sin la palabra ni otra de su familia"), palabra: z.string() }),
+    ),
+  }),
+  clasificar: z.object({
+    tipo: z.literal("clasificar"),
+    enunciado: z.string(),
+    grupos: z.array(z.object({ nombre: z.string(), palabras: z.array(z.string()) })),
+  }),
+  dictado: z.object({ tipo: z.literal("dictado"), enunciado: z.string(), texto: z.string() }),
+};
+
+/** Solo con los tipos pedidos: cuanto más corto es el esquema, antes y mejor contesta. */
+const respuestaIA = (tipos: Tipo[]) => {
+  const [primero, ...resto] = tipos.map((tipo) => EJERCICIOS_IA[tipo]);
+  return z.object({
+    titulo: z.string().describe("Título de la ficha, atractivo y corto: como mucho 30 caracteres"),
+    subtitulo: z.string().describe("El contenido que se trabaja, como mucho 45 caracteres"),
+    dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]).describe("El dibujo de cabecera que mejor encaja"),
+    ejercicios: z.array(z.discriminatedUnion("tipo", [primero, ...resto])),
+  });
+};
 
 const POR_CURSO: Record<Curso, string> = {
   1: `1.º de Primaria (6 años, está aprendiendo a leer).
 - Lectura de 30 a 45 palabras, con frases de 4 a 7 palabras, y 2 preguntas que se contesten con una o dos palabras.
 - Dictado de 8 a 12 palabras muy frecuentes.
-- 3 o 4 frases en elegir y completar. En clasificar, 2 grupos de 3 palabras.
+- 3 o 4 frases en elegir y completar. En clasificar, 2 grupos de 3 palabras. 4 parejas en unir, de una o dos palabras a cada lado, y 3 definiciones de 4 a 8 palabras.
 - Palabras cortas y conocidas. Sin términos gramaticales: di «lo contrario» en lugar de «antónimo».`,
   2: `2.º de Primaria (7 años).
 - Lectura de 55 a 75 palabras, con frases cortas, y 3 preguntas que se contesten con una frase breve.
 - Dictado de 18 a 24 palabras, en 2 o 3 frases.
-- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras.
+- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras. 5 parejas en unir y 4 definiciones.
 - Los términos del curso sí se usan (sustantivo, individual, colectivo, sinónimo, antónimo, sílaba).`,
   3: `3.º de Primaria (8 años).
 - Lectura de 90 a 120 palabras y 3 preguntas; una de ellas pide pensar, no solo buscar en el texto.
 - Dictado de 26 a 32 palabras.
-- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras o 3 grupos de 3.`,
+- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras o 3 grupos de 3. 5 parejas en unir y 4 definiciones.`,
 };
 
 const POR_ASIGNATURA: Record<Asignatura, string> = {
@@ -93,6 +114,8 @@ Tipos de ejercicio:
 - lectura: un texto original con título y preguntas cuya respuesta se encuentra en él. Cada pregunta admite una sola respuesta: si junto al río hay una rana y un caracol, no preguntes qué animal hay junto al río.
 - elegir: cada frase lleva una respuesta correcta y dos incorrectas del mismo tipo de palabra. Solo una puede ser válida; revisa que ninguna incorrecta sirva también. Si el enunciado habla de la palabra subrayada, rellena «subrayada».
 - completar: cada frase lleva un solo hueco ${HUECO} y cada respuesta es una o dos palabras. Las respuestas se imprimen mezcladas encima, así que ninguna se repite y cada una encaja en una sola frase.
+- unir: parejas que se unen con una flecha, como palabra y definición, contrarios, sinónimos, animal y grupo o causa y efecto; elige lo que mejor trabaje el tema. Cada elemento encaja solo con su pareja y ninguno se repite. La app desordena la columna derecha.
+- definiciones: el niño lee cada definición y escribe la palabra. Definiciones claras, con palabras del curso y que sirvan para una sola palabra de la ficha. Las palabras se imprimen mezcladas encima. Si la ficha lleva también «unir», usa otras palabras.
 - clasificar: cada palabra pertenece claramente a un único grupo y no se repite.
 - dictado: frases que repasan lo trabajado. El texto solo lo ve el maestro.
 
@@ -123,7 +146,7 @@ export async function generarContenido(encargo: Encargo): Promise<Contenido> {
       max_tokens: 16_000,
       system: SISTEMA,
       messages: [{ role: "user", content: peticion(encargo) }],
-      output_config: { effort: "medium", format: betaZodOutputFormat(respuestaIA) },
+      output_config: { effort: "medium", format: betaZodOutputFormat(respuestaIA(encargo.tipos)) },
       // Si el modelo rechaza por error una petición, responde otro en la misma llamada.
       // Haiku no admite esta opción.
       ...(MODELO.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
@@ -142,8 +165,11 @@ const unicas = (palabras: string[]) => {
   return palabras.map(limpio).filter((p) => p && !vistas.has(p.toLowerCase()) && vistas.add(p.toLowerCase()));
 };
 
+const sinRepetir = <T>(lista: T[], texto: (uno: T) => string) =>
+  lista.filter((uno, i) => lista.findIndex((otro) => limpio(texto(otro)).toLowerCase() === limpio(texto(uno)).toLowerCase()) === i);
+
 /** Descarta lo que no se podría imprimir bien y deja la ficha en su forma guardada. */
-export function revisar(ia: z.infer<typeof respuestaIA>): Contenido {
+export function revisar(ia: z.infer<ReturnType<typeof respuestaIA>>): Contenido {
   const ejercicios: Ejercicio[] = [];
   for (const e of ia.ejercicios) {
     if (e.tipo === "lectura" && e.texto.trim() && e.preguntas.length) ejercicios.push(e);
@@ -161,6 +187,15 @@ export function revisar(ia: z.infer<typeof respuestaIA>): Contenido {
       const items = e.items
         .map((item) => ({ ...item, frase: item.frase.replace(/_{2,}/g, HUECO) }))
         .filter((item) => item.respuesta.trim() && item.frase.split(HUECO).length === 2);
+      if (items.length) ejercicios.push({ ...e, items });
+    }
+    if (e.tipo === "unir") {
+      const completas = e.parejas.filter((p) => p.izquierda.trim() && p.derecha.trim());
+      const parejas = sinRepetir(sinRepetir(completas, (p) => p.izquierda), (p) => p.derecha).slice(0, 8);
+      if (parejas.length >= 2) ejercicios.push({ ...e, parejas });
+    }
+    if (e.tipo === "definiciones") {
+      const items = sinRepetir(e.items.filter((item) => item.definicion.trim() && item.palabra.trim()), (item) => item.palabra).slice(0, 10);
       if (items.length) ejercicios.push({ ...e, items });
     }
     if (e.tipo === "clasificar") {
