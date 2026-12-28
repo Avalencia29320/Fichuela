@@ -69,6 +69,27 @@ export const esquemaContenido = z.object({
 export type Ejercicio = z.infer<typeof esquemaEjercicio>;
 export type Contenido = z.infer<typeof esquemaContenido>;
 
+/** Lo que se envía para cambiar ejercicios de una ficha. «preguntas»: en una lectura, se conserva el texto. */
+export const esquemaPedido = z
+  .object({
+    contenido: esquemaContenido,
+    cambiar: z.array(z.number().int().min(0)).min(1).max(10),
+    modo: z.enum(["todo", "preguntas"]),
+    vistos: z.array(esquemaEjercicio).max(4),
+  })
+  .refine(({ contenido, cambiar }) => cambiar.every((i) => i < contenido.ejercicios.length));
+export type Pedido = z.infer<typeof esquemaPedido>;
+export type RespuestaPedido = { ejercicios: Ejercicio[] } | { fallo: "ia" | "limite" | "sin_clave" | "sesion" };
+
+export const estaVacio = (e: Ejercicio) => JSON.stringify({ ...e, enunciado: "" }) === JSON.stringify({ ...ejercicioVacio(e.tipo), enunciado: "" });
+
+/** Los ejercicios que preguntan por el texto de una lectura: si cambia el texto, dejan de encajar. */
+export function dependientes(ejercicios: Ejercicio[], lectura: Ejercicio, comprension: boolean): Ejercicio[] {
+  if (lectura.tipo !== "lectura" || estaVacio(lectura)) return [];
+  const tipos: Tipo[] = comprension ? ["verdadero", "ordenar", "elegir"] : ["verdadero", "ordenar"];
+  return ejercicios.filter((e) => tipos.includes(e.tipo) && !estaVacio(e));
+}
+
 /** La ficha antes de tener ejercicios. */
 export const enBlanco = (tema: string, letra: Letra = "escolar", ajustes: Ajuste[] = []): Contenido => ({ titulo: tema.slice(0, 60), subtitulo: "", dibujo: "colegio", letra, tinta: "color", ajustes, ejercicios: [] });
 

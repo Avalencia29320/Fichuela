@@ -125,6 +125,11 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .editor > details > summary, .adaptada > summary { width: 100%; color: var(--tinta); font-weight: 700; }
 .editor > details > summary::after, .adaptada > summary::after { content: "Abrir"; margin-left: auto; padding-left: 1rem; font-weight: 400; text-decoration: underline; }
 .editor > details[open] > summary::after, .adaptada[open] > summary::after { content: "Cerrar"; }
+.otro { display: grid; gap: .5rem; padding: .5rem 0; }
+.otro p { margin: 0; }
+.otro p:empty { display: none; }
+fieldset.campos { min-width: 0; margin: 0; border: 0; }
+fieldset.campos:disabled { opacity: .55; }
 .campos { display: grid; gap: 1rem; padding: .5rem 0 1rem; }
 .item { display: grid; gap: .6rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
 .opcion { display: flex; align-items: center; gap: .7rem; }

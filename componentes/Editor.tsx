@@ -1,9 +1,10 @@
 "use client";
 
 import { useId } from "react";
-import { ejercicioVacio, itemElegir, HUECO, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
+import { dependientes, ejercicioVacio, estaVacio, itemElegir, HUECO, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
 import { DIBUJOS, LISTA_TIPOS, TIPOS, type Dibujo } from "@/lib/fichas/opciones";
 import { Ajustes } from "./Ajustes";
+import { avanzar, heredar, tieneAnterior, tieneSiguiente, volver, type OtroEjercicio } from "./otroEjercicio";
 import { SelectorLetra } from "./SelectorLetra";
 
 type Cambio<T> = (nuevo: T) => void;
@@ -12,9 +13,13 @@ const cambiar = <T,>(lista: T[], i: number, valor: T) => lista.map((antes, j) =>
 const sin = <T,>(lista: T[], i: number) => lista.filter((_, j) => j !== i);
 
 /** Los textos de la ficha. La maquetación no se toca: la pone la plantilla. */
-export function Editor({ contenido, alCambiar }: { contenido: Contenido; alCambiar: Cambio<Contenido> }) {
+export function Editor({ contenido, alCambiar, otro }: { contenido: Contenido; alCambiar: Cambio<Contenido>; otro: OtroEjercicio }) {
   const { ejercicios } = contenido;
   const poner = (nuevos: Ejercicio[]) => alCambiar({ ...contenido, ejercicios: nuevos });
+  const corregir = (i: number, nuevo: Ejercicio) => {
+    heredar(ejercicios[i], nuevo);
+    poner(cambiar(ejercicios, i, nuevo));
+  };
   return (
     <div className="editor">
       <SelectorLetra rotulo="Letra de la ficha:" valor={contenido.letra} alCambiar={(letra) => alCambiar({ ...contenido, letra })} />
@@ -42,18 +47,20 @@ export function Editor({ contenido, alCambiar }: { contenido: Contenido; alCambi
         </div>
       </details>
 
+      {ejercicios.length > 0 && <p className="nota">Abre un ejercicio para corregirlo o para pedir otro a la IA.</p>}
       {ejercicios.map((ejercicio, i) => (
         <details key={`${i}-${ejercicio.tipo}`}>
           <summary>
             Ejercicio {i + 1}: {TIPOS[ejercicio.tipo].toLowerCase()}
           </summary>
-          <div className="campos">
-            <Campo rotulo="Enunciado" valor={ejercicio.enunciado} alto={ejercicio.enunciado.includes("\n")} alCambiar={(enunciado) => poner(cambiar(ejercicios, i, { ...ejercicio, enunciado }))} />
-            <Campos ejercicio={ejercicio} alCambiar={(nuevo) => poner(cambiar(ejercicios, i, nuevo))} />
+          <Otro ejercicios={ejercicios} i={i} otro={otro} poner={poner} />
+          <fieldset className="campos" disabled={otro.ocupados.includes(ejercicio)}>
+            <Campo rotulo="Enunciado" valor={ejercicio.enunciado} alto={ejercicio.enunciado.includes("\n")} alCambiar={(enunciado) => corregir(i, { ...ejercicio, enunciado })} />
+            <Campos ejercicio={ejercicio} alCambiar={(nuevo) => corregir(i, nuevo)} />
             <button type="button" className="boton menor" onClick={() => poner(sin(ejercicios, i))}>
               Quitar este ejercicio
             </button>
-          </div>
+          </fieldset>
         </details>
       ))}
 
@@ -72,6 +79,51 @@ export function Editor({ contenido, alCambiar }: { contenido: Contenido; alCambi
     </div>
   );
 }
+
+/** Pedir otra versión a la IA y moverse entre las que ya han salido. */
+function Otro({ ejercicios, i, otro, poner }: { ejercicios: Ejercicio[]; i: number; otro: OtroEjercicio; poner: Cambio<Ejercicio[]> }) {
+  const ejercicio = ejercicios[i];
+  const vacio = estaVacio(ejercicio);
+  const conTexto = ejercicio.tipo === "lectura" && !vacio;
+  const arrastra = dependientes(ejercicios, ejercicio, otro.comprension).map((e) => ejercicios.indexOf(e) + 1);
+  const esperando = otro.ocupados.includes(ejercicio);
+  const parado = otro.ocupados.length > 0;
+  const aviso = otro.aviso?.ejercicio === ejercicio ? otro.aviso : null;
+  return (
+    <div className="otro">
+      <div className="nuevos">
+        {conTexto && (
+          <button type="button" className="boton menor" disabled={parado} onClick={() => otro.pedir(ejercicio, "preguntas")}>
+            Cambiar las preguntas
+          </button>
+        )}
+        <button type="button" className="boton menor" disabled={parado} onClick={() => otro.pedir(ejercicio, "todo")}>
+          {vacio ? "Escribirlo con la IA" : conTexto ? "Cambiar el texto" : "Cambiar este ejercicio"}
+        </button>
+        {tieneAnterior(ejercicio) && (
+          <button type="button" className="boton menor" disabled={parado} onClick={() => poner(volver(ejercicios, ejercicio))}>
+            Volver al anterior
+          </button>
+        )}
+        {tieneSiguiente(ejercicio) && (
+          <button type="button" className="boton menor" disabled={parado} onClick={() => poner(avanzar(ejercicios, ejercicio))}>
+            Ver el siguiente
+          </button>
+        )}
+      </div>
+      {conTexto && !esperando && (
+        <p className="nota">
+          Si cambias el texto, cambian también sus preguntas{arrastra.length > 0 && ` y ${enumerar(arrastra)}, que ${arrastra.length > 1 ? "tratan" : "trata"} sobre él`}.
+        </p>
+      )}
+      <p className={aviso?.fallo ? "error" : "nota"} role="status">
+        {esperando ? "Preparando otro. Tarda menos de un minuto; mientras, no cierres la ficha." : aviso?.texto}
+      </p>
+    </div>
+  );
+}
+
+const enumerar = (n: number[]) => (n.length === 1 ? `el ejercicio ${n[0]}` : `los ejercicios ${n.slice(0, -1).join(", ")} y ${n.at(-1)}`);
 
 function Campos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: Cambio<Ejercicio> }) {
   switch (e.tipo) {

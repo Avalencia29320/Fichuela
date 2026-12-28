@@ -6,6 +6,7 @@ import type { Contenido } from "@/lib/fichas/esquema";
 import type { Curso } from "@/lib/fichas/opciones";
 import { Editor } from "./Editor";
 import { Hoja } from "./Hoja";
+import { useOtroEjercicio } from "./otroEjercicio";
 
 type Guardado = "quieto" | "guardando" | "guardado" | "fallo";
 
@@ -17,10 +18,11 @@ const MENSAJES: Record<Guardado, string> = {
 };
 
 /** Editor a un lado y hoja al otro. Guarda solo, de uno en uno y siempre lo último. */
-export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id: string; curso: Curso; inicial: Contenido; falloPdf: boolean; arriba: ReactNode; abajo: ReactNode }) {
+export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, abajo }: { id: string; curso: Curso; comprension: boolean; inicial: Contenido; falloPdf: boolean; arriba: ReactNode; abajo: ReactNode }) {
   const [contenido, setContenido] = useState(inicial);
   const [guardado, setGuardado] = useState<Guardado>("quieto");
   const [pdf, setPdf] = useState<"quieto" | "preparando" | "fallo">(falloPdf ? "fallo" : "quieto");
+  const ultimo = useRef(inicial);
   const pendiente = useRef<Contenido | null>(null);
   const ocupado = useRef(false);
   const reloj = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -46,11 +48,14 @@ export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id:
 
   function cambiar(nuevo: Contenido) {
     setContenido(nuevo);
+    ultimo.current = nuevo;
     pendiente.current = nuevo;
     setGuardado("guardando");
     clearTimeout(reloj.current);
     reloj.current = setTimeout(guardar, 700);
   }
+
+  const otro = useOtroEjercicio(id, comprension, ultimo, cambiar);
 
   /** El PDF se hace con lo guardado, así que antes se guarda lo último que se haya escrito. */
   async function descargar() {
@@ -96,7 +101,7 @@ export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id:
             </button>
           )}
         </p>
-        <Editor contenido={contenido} alCambiar={cambiar} />
+        <Editor contenido={contenido} alCambiar={cambiar} otro={otro} />
         {abajo}
       </div>
       <div className="papel">

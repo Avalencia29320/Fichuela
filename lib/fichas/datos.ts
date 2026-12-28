@@ -6,7 +6,7 @@ import { ESPERA_MAXIMA_MS, type Asignatura, type Curso, type Letra } from "./opc
 export type Estado = "preparando" | "lista" | "sin_ejercicios";
 export type Motivo = "ia" | "limite" | "sin_clave";
 export type Resumen = { id: string; tema: string; curso: Curso; asignatura: Asignatura; estado: Estado; motivo: Motivo | null; letra: Letra | null };
-export type Ficha = Resumen & { contenido: Contenido | null };
+export type Ficha = Resumen & { tipos: string[]; contenido: Contenido | null };
 
 type Fila = Resumen & { preparando_desde: string };
 
@@ -36,11 +36,11 @@ export async function leerFicha(id: string): Promise<Ficha | null> {
   const supabase = await crearCliente();
   const { data, error } = await supabase
     .from("fichas")
-    .select(`${COLUMNAS}, contenido`)
+    .select(`${COLUMNAS}, tipos, contenido`)
     .eq("id", id)
-    .maybeSingle<Fila & { contenido: unknown }>();
+    .maybeSingle<Fila & { tipos: string[]; contenido: unknown }>();
   if (error) throw new Error(`No se ha podido leer la ficha: ${error.message}`);
   if (!data) return null;
-  const { contenido, ...fila } = data;
-  return { ...resumir(fila), contenido: esquemaContenido.safeParse(contenido).data ?? null };
+  const { tipos, contenido, ...fila } = data;
+  return { ...resumir(fila), tipos, contenido: esquemaContenido.safeParse(contenido).data ?? null };
 }

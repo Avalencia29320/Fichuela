@@ -9,7 +9,7 @@ import { MesaFicha } from "@/componentes/MesaFicha";
 import { Refrescar } from "@/componentes/Refrescar";
 import { leerFicha } from "@/lib/fichas/datos";
 import { enBlanco } from "@/lib/fichas/esquema";
-import { ASIGNATURAS } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, COMPRENSION } from "@/lib/fichas/opciones";
 import { idUsuario } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Ficha" };
@@ -49,6 +49,7 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
     <MesaFicha
       id={ficha.id}
       curso={ficha.curso}
+      comprension={ficha.tipos.includes(COMPRENSION)}
       falloPdf={(await searchParams).pdf === "fallo"}
       inicial={ficha.contenido ?? enBlanco(ficha.tema)}
       arriba={

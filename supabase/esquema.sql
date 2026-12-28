@@ -58,6 +58,9 @@ create policy "Cada usuario ve sus usos" on public.usos_ia
 revoke all on public.usos_ia from anon, authenticated;
 grant select on public.usos_ia to authenticated;
 
+-- Cambiar un ejercicio cuesta bastante menos que una ficha: se cuenta aparte.
+alter table public.usos_ia add column if not exists clase text not null default 'ficha' check (clase in ('ficha', 'ejercicio'));
+
 -- Apunta un uso y dice si se puede llamar a la IA:
 -- 20 fichas por persona y día, y 30 al día entre todos.
 create or replace function public.reservar_uso_ia()
@@ -74,8 +77,8 @@ begin
     return false;
   end if;
   perform pg_advisory_xact_lock(712026);
-  if (select count(*) from public.usos_ia where dia = hoy and user_id = yo) >= 20
-     or (select count(*) from public.usos_ia where dia = hoy) >= 30 then
+  if (select count(*) from public.usos_ia where dia = hoy and clase = 'ficha' and user_id = yo) >= 20
+     or (select count(*) from public.usos_ia where dia = hoy and clase = 'ficha') >= 30 then
     return false;
   end if;
   insert into public.usos_ia (user_id, dia) values (yo, hoy);
@@ -84,6 +87,32 @@ end;
 $$;
 revoke all on function public.reservar_uso_ia() from public, anon;
 grant execute on function public.reservar_uso_ia() to authenticated;
+
+-- Lo mismo para cambiar un ejercicio: 30 por persona y día, y 50 al día entre todos.
+create or replace function public.reservar_ejercicio_ia()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  yo uuid := auth.uid();
+  hoy date := (now() at time zone 'Europe/Madrid')::date;
+begin
+  if yo is null then
+    return false;
+  end if;
+  perform pg_advisory_xact_lock(712026);
+  if (select count(*) from public.usos_ia where dia = hoy and clase = 'ejercicio' and user_id = yo) >= 30
+     or (select count(*) from public.usos_ia where dia = hoy and clase = 'ejercicio') >= 50 then
+    return false;
+  end if;
+  insert into public.usos_ia (user_id, dia, clase) values (yo, hoy, 'ejercicio');
+  return true;
+end;
+$$;
+revoke all on function public.reservar_ejercicio_ia() from public, anon;
+grant execute on function public.reservar_ejercicio_ia() to authenticated;
 
 -- 3) Latido: devuelve solo la hora, no lee ninguna tabla.
 -- La app lo llama varias veces al día para que Supabase no pause el proyecto.

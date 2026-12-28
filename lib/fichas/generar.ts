@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { esquemaContenido, HUECO, mezclar, type Contenido, type Ejercicio } from "./esquema";
+import { esquemaContenido, esquemaEjercicio, estaVacio, HUECO, mezclar, type Contenido, type Ejercicio, type Pedido } from "./esquema";
 import { ASIGNATURAS, COMPRENSION, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, TIPOS_COMPRENSION, type Ajuste, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
 
 export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nivel: Nivel; tipos: (Tipo | typeof COMPRENSION)[]; nota: string };
@@ -10,6 +10,7 @@ export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nive
 // Para probar otro modelo basta con cambiar MODELO_IA en Vercel.
 const MODELO = process.env.MODELO_IA || "claude-sonnet-5-6";
 const LIMITE_MS = 110_000;
+const LIMITE_EJERCICIO_MS = 75_000;
 
 export const hayClaveIA = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
@@ -78,15 +79,17 @@ const EJERCICIOS_IA = {
 };
 
 /** Solo con los tipos pedidos: cuanto más corto es el esquema, antes y mejor contesta. */
-const respuestaIA = (tipos: Tipo[]) => {
+const listaIA = (tipos: Tipo[]) => {
   const [primero, ...resto] = tipos.map((tipo) => EJERCICIOS_IA[tipo]);
-  return z.object({
+  return z.array(z.discriminatedUnion("tipo", [primero, ...resto]));
+};
+const respuestaIA = (tipos: Tipo[]) =>
+  z.object({
     titulo: z.string().describe("Título de la ficha, atractivo y corto: como mucho 30 caracteres"),
     subtitulo: z.string().describe("El contenido que se trabaja, como mucho 45 caracteres"),
     dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]).describe("El dibujo de cabecera que mejor encaja. «agua» es un río entre montañas y sirve también para el agua, la lluvia o el paisaje; «mar» es una playa con peces, un cangrejo y un velero; «piratas», solo si la ficha habla de piratas"),
-    ejercicios: z.array(z.discriminatedUnion("tipo", [primero, ...resto])),
+    ejercicios: listaIA(tipos),
   });
-};
 
 const POR_CURSO: Record<Curso, string> = {
   1: `1.º de Primaria (6 años, está aprendiendo a leer).
@@ -201,24 +204,73 @@ ${e.tipos.includes(COMPRENSION) ? `${pedirComprension(e.curso, e.asignatura)}\n`
 export async function generarContenido(encargo: Encargo, base: Contenido): Promise<Contenido> {
   const yaHecha = base.ejercicios.length > 0 && base.ajustes.some((ajuste) => ajuste in POR_AJUSTE);
   const tipos = yaHecha ? LISTA_TIPOS.filter((tipo) => base.ejercicios.some((e) => e.tipo === tipo)) : tiposDe(encargo);
+  return revisar(await preguntar(yaHecha ? adaptacion(encargo, base) : peticion(encargo, base.ajustes), respuestaIA(tipos), LIMITE_MS));
+}
+
+async function preguntar<T extends z.ZodType>(texto: string, forma: T, limite: number): Promise<z.infer<T>> {
   const cliente = new Anthropic({ maxRetries: 1 });
   const mensaje = await cliente.beta.messages.parse(
     {
       model: MODELO,
       max_tokens: 16_000,
       system: SISTEMA,
-      messages: [{ role: "user", content: yaHecha ? adaptacion(encargo, base) : peticion(encargo, base.ajustes) }],
-      output_config: { effort: "medium", format: betaZodOutputFormat(respuestaIA(tipos)) },
+      messages: [{ role: "user", content: texto }],
+      output_config: { effort: "medium", format: betaZodOutputFormat(forma) },
       // Si el modelo rechaza por error una petición, responde otro en la misma llamada.
       // Haiku no admite esta opción.
       ...(MODELO.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
     },
-    { signal: AbortSignal.timeout(LIMITE_MS) },
+    { signal: AbortSignal.timeout(limite) },
   );
   if (mensaje.stop_reason !== "end_turn" || !mensaje.parsed_output) {
     throw new Error(`Respuesta sin ficha: ${mensaje.stop_reason}`);
   }
-  return revisar(mensaje.parsed_output);
+  return mensaje.parsed_output;
+}
+
+function peticionOtros(e: Encargo, { contenido, cambiar, modo, vistos }: Pedido) {
+  const { titulo, subtitulo, ejercicios } = contenido;
+  const elegidos = cambiar.map((i) => ejercicios[i]);
+  const comprension = e.tipos.includes(COMPRENSION);
+  const conTexto = modo === "todo" && elegidos.some((uno) => uno.tipo === "lectura");
+  return `Cambia ${cambiar.length === 1 ? "un ejercicio" : "unos ejercicios"} de esta ficha, que el maestro ya tiene. Lo demás se queda como está.
+
+Tema que escribió el maestro: ${JSON.stringify(e.tema)}
+Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
+Curso: ${POR_CURSO[e.curso]}
+Nivel de la clase: ${NIVELES[e.nivel]}
+${comprension ? `${pedirComprension(e.curso, e.asignatura)}\n` : ""}${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}\n` : ""}
+La ficha entera, por orden: ${JSON.stringify({ titulo, subtitulo, ejercicios })}
+
+${
+    modo === "preguntas"
+      ? `Escribe otras preguntas para la lectura del ejercicio ${cambiar[0] + 1}. El texto no cambia y cada respuesta sale de él.`
+      : `Escribe de nuevo, en este orden: ${cambiar.map((i) => `ejercicio ${i + 1} (${ejercicios[i].tipo}${estaVacio(ejercicios[i]) ? ", que está en blanco" : ""})`).join(", ")}. Devuelve solo ${cambiar.length === 1 ? "ese" : "esos"}, con el mismo tipo.`
+  }
+- Trabaja el mismo contenido y con la misma dificultad, pero con frases, palabras y respuestas distintas de las que hay ahora en toda la ficha. Cambiar solo un nombre o una palabra no basta.
+- La misma cantidad de elementos que tiene ahora. Si está en blanco, la que corresponde al curso.
+- Encaja con el resto de la ficha: ${conTexto ? "el texto nuevo cuenta otra cosa del mismo tema y puede tener otros personajes, y las preguntas que dependen de él se refieren al texto nuevo" : "los mismos personajes y el mismo lugar, y lo que pregunte sobre la lectura sale de su texto"}. Un ejercicio no da la respuesta de otro.
+${vistos.length ? `- El maestro ya ha descartado estas versiones; haz algo diferente: ${JSON.stringify(vistos)}\n` : ""}${pedirAjustes(contenido.ajustes)}`;
+}
+
+/** Otra versión de los ejercicios pedidos, en el mismo orden. Lanza un error si falta alguno. */
+export async function generarOtros(encargo: Encargo, pedido: Pedido): Promise<Ejercicio[]> {
+  const elegidos = pedido.cambiar.map((i) => pedido.contenido.ejercicios[i]);
+  const texto = peticionOtros(encargo, pedido);
+  const [lectura] = elegidos;
+  if (pedido.modo === "preguntas") {
+    if (lectura.tipo !== "lectura") throw new Error("Solo una lectura tiene preguntas");
+    const { enunciado, preguntas } = await preguntar(texto, EJERCICIOS_IA.lectura.pick({ enunciado: true, preguntas: true }), LIMITE_EJERCICIO_MS);
+    if (!preguntas.length) throw new Error("La IA no ha devuelto preguntas");
+    return [esquemaEjercicio.parse({ ...lectura, enunciado, preguntas })];
+  }
+  const tipos = LISTA_TIPOS.filter((tipo) => elegidos.some((e) => e.tipo === tipo));
+  const nuevos = revisarEjercicios((await preguntar(texto, z.object({ ejercicios: listaIA(tipos) }), LIMITE_EJERCICIO_MS)).ejercicios);
+  return elegidos.map(({ tipo }) => {
+    const i = nuevos.findIndex((nuevo) => nuevo.tipo === tipo);
+    if (i < 0) throw new Error(`Falta el ejercicio de tipo ${tipo}`);
+    return esquemaEjercicio.parse(nuevos.splice(i, 1)[0]);
+  });
 }
 
 const limpio = (texto: string) => texto.trim();
@@ -232,8 +284,14 @@ const sinRepetir = <T>(lista: T[], texto: (uno: T) => string) =>
 
 /** Descarta lo que no se podría imprimir bien y deja la ficha en su forma guardada. */
 export function revisar(ia: z.infer<ReturnType<typeof respuestaIA>>): Contenido {
+  const ejercicios = revisarEjercicios(ia.ejercicios);
+  if (!ejercicios.length) throw new Error("La IA no ha devuelto ejercicios utilizables");
+  return esquemaContenido.parse({ ...ia, ejercicios });
+}
+
+function revisarEjercicios(lista: z.infer<ReturnType<typeof listaIA>>): Ejercicio[] {
   const ejercicios: Ejercicio[] = [];
-  for (const e of ia.ejercicios) {
+  for (const e of lista) {
     if (e.tipo === "lectura" && e.texto.trim() && e.preguntas.length) ejercicios.push(e);
     if (e.tipo === "dictado" && e.texto.trim()) ejercicios.push(e);
     if (e.tipo === "verdadero") {
@@ -277,8 +335,7 @@ export function revisar(ia: z.infer<ReturnType<typeof respuestaIA>>): Contenido 
       if (grupos.length >= 2) ejercicios.push({ ...e, grupos });
     }
   }
-  if (!ejercicios.length) throw new Error("La IA no ha devuelto ejercicios utilizables");
-  return esquemaContenido.parse({ ...ia, ejercicios });
+  return ejercicios;
 }
 
 function quitar(lista: string[], valor: string) {
