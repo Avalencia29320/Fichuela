@@ -30,7 +30,7 @@ function medir({ letra, ajustes }: Contenido, curso: Curso): Medida {
     ajustes,
   };
 }
-type Pagina = { indices: number[]; aire: number };
+type Pagina = { indices: number[]; aire: number; suelta: boolean };
 
 /**
  * La ficha en páginas A4: mide cada bloque y lo reparte sin partir ejercicios por la mitad.
@@ -69,8 +69,9 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
         paginas: paginar(baja ? [altos[0] - CABECERA_BAJA, ...altos.slice(1)] : altos, inicios, i ? AIRE_COMPACTO : AIRE, porHoja),
       }));
     });
-    // De las que ocupan menos caras, la primera: es la que menos cambia.
-    const { paginas: nuevas, compacta, baja } = versiones.reduce((mejor, otra) => (otra.paginas.length < mejor.paginas.length ? otra : mejor));
+    // Gana la que ocupa menos caras y, si empatan, la que no aparta preguntas de su texto. Si no, la que menos cambia.
+    const coste = (paginas: Pagina[]) => paginas.length * 100 + paginas.filter((pagina) => pagina.suelta).length;
+    const { paginas: nuevas, compacta, baja } = versiones.reduce((mejor, otra) => (coste(otra.paginas) < coste(mejor.paginas) ? otra : mejor));
     setVersion((antes) => (antes.compacta === compacta && antes.baja === baja ? antes : { compacta, baja }));
     setPaginas((antes) => (JSON.stringify(antes) === JSON.stringify(nuevas) ? antes : nuevas));
   }, [porHoja, sinDibujo]);
@@ -159,7 +160,16 @@ function paginar(altos: number[], inicios: boolean[], minimo: number, porHoja: n
       if (actual.alto + minimo + entero > ALTO_UTIL && entero < ALTO_UTIL / 2) cerrar();
     }
     const aire = inicios[i] && actual.indices.length ? minimo : 0;
-    if (actual.alto + aire + alto > ALTO_UTIL) cerrar();
+    if (actual.alto + aire + alto > ALTO_UTIL) {
+      // La última pregunta no pasa sola a la otra cara: se lleva a la anterior.
+      const ultima = !inicios[i] && (i + 1 === altos.length || inicios[i + 1]);
+      const compania = ultima && actual.indices.length > 1 && !inicios[i - 1] ? actual.indices.pop() : undefined;
+      cerrar();
+      if (compania !== undefined) {
+        actual.indices.push(compania);
+        actual.alto += altos[compania];
+      }
+    }
     const separado = inicios[i] && actual.indices.length > 0;
     actual.indices.push(i);
     actual.alto += alto + (separado ? minimo : 0);
@@ -169,6 +179,7 @@ function paginar(altos: number[], inicios: boolean[], minimo: number, porHoja: n
   cerrar();
   return paginas.map(({ indices, alto, ejercicios }) => ({
     indices,
+    suelta: indices[0] > 0 && !inicios[indices[0]],
     aire: minimo + (ejercicios ? Math.min(AIRE_EXTRA, Math.max(0, ALTO_UTIL - alto) / ejercicios) : 0),
   }));
 }
@@ -270,7 +281,11 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
       return juntar(
         <>
           <p className="lectura-titulo">{ejercicio.titulo}</p>
-          <p className="lectura-texto">{ejercicio.texto}</p>
+          <div className="lectura-texto">
+            {ejercicio.texto.split(/\n+/).map((parrafo, i) => (
+              <p key={i}>{parrafo}</p>
+            ))}
+          </div>
         </>,
         ejercicio.preguntas.map(({ pregunta, respuesta }, i) => (
           <div key={i}>
@@ -415,9 +430,10 @@ function Palabras({ lista, caja = false, usada }: { lista: string[]; caja?: bool
 
 /** En la letra escolar varios guiones bajos se juntan en uno: el hueco se dibuja. */
 function conHueco(texto: string) {
-  return texto.split(/_{2,}/).map((parte, i) => (
+  return texto.split(/_{2,}/).map((parte, i, partes) => (
     <Fragment key={i}>
-      {i > 0 && <span className="raya" />}
+      {/* Pegado a otra letra, el hueco es de una sola: «bu__ón». */}
+      {i > 0 && <span className={/^\p{L}/u.test(parte) || /\p{L}$/u.test(partes[i - 1]) ? "raya letra" : "raya"} />}
       {parte}
     </Fragment>
   ));

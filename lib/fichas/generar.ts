@@ -41,7 +41,7 @@ const EJERCICIOS_IA = {
         frase: z.string(),
         subrayada: z.string().describe("Palabra de la frase que va subrayada, copiada igual, o cadena vacía"),
         correcta: z.string(),
-        incorrectas: z.array(z.string()).describe("Exactamente dos"),
+        incorrectas: z.array(z.string()).describe("Dos. Solo una si no hay más posibilidades, como entre b y v"),
       }),
     ),
   }),
@@ -119,6 +119,8 @@ const pedirComprension = (curso: Curso, asignatura: Asignatura) => `Es una ficha
 - Escribe primero un texto con interés propio y con un orden claro de principio a fin. ${asignatura === "medio" ? "Es informativo o cuenta algo que pasa, y explica un proceso o unos hechos ciertos del tema." : "Puede ser un cuento, una noticia, una carta o una receta, lo que mejor encaje con el tema."}
 - Lo que se deduce no está escrito, pero el texto da pistas suficientes para una sola respuesta.
 - elegir es el vocabulario: cada frase sale del texto, lleva subrayada una palabra que quizá no conozcan y las opciones son tres significados de como mucho 25 caracteres. El enunciado es «Rodea lo que significa la palabra subrayada.» y el texto ayuda a averiguarlo.
+- Si el tema pide además un contenido de Lengua (palabras con b y v, antónimos, adjetivos...), elegir trabaja ese contenido en lugar del vocabulario, con 4 frases y palabras del texto. El texto tiene ejemplos suficientes.
+- El subtítulo nombra solo lo que trabajan los ejercicios.
 - Un ejercicio no da la respuesta de otro.`;
 
 const POR_ASIGNATURA: Record<Asignatura, string> = {
@@ -140,7 +142,7 @@ Tipos de ejercicio:
 - lectura: un texto original con título y preguntas cuya respuesta se encuentra en él. Cada pregunta admite una sola respuesta: si junto al río hay una rana y un caracol, no preguntes qué animal hay junto al río.
 - verdadero: afirmaciones sobre la lectura o, si no hay, sobre el tema. Unas verdaderas y otras falsas, sin seguir un patrón, y ninguna discutible. Las falsas cambian un dato importante, no un detalle tramposo. El niño rodea «Verdadero» o «Falso», que ya van impresos.
 - ordenar: lo que pasa en la lectura o, si no hay, los pasos de un proceso del tema. Escribe las frases en el orden correcto, uno solo posible, y sin palabras que lo delaten, como «primero» o «al final». La app las desordena y el niño escribe el número en un recuadro.
-- elegir: cada frase lleva una respuesta correcta y dos incorrectas del mismo tipo de palabra. Solo una puede ser válida; revisa que ninguna incorrecta sirva también. Si el enunciado habla de la palabra subrayada, rellena «subrayada».
+- elegir: cada frase lleva una respuesta correcta y dos incorrectas del mismo tipo de palabra. Solo una puede ser válida; revisa que ninguna incorrecta sirva también. Si el enunciado habla de la palabra subrayada, rellena «subrayada». Para practicar una letra, el hueco va dentro de la palabra y las opciones son las letras, nunca la palabra mal escrita: «Berta abre el bu___ón.», con «z» y «s».
 - completar: cada frase lleva un solo hueco ${HUECO} y cada respuesta es una o dos palabras. Las respuestas se imprimen mezcladas encima, así que ninguna se repite y cada una encaja en una sola frase.
 - unir: parejas que se unen con una flecha, como palabra y definición, contrarios, sinónimos, animal y grupo o causa y efecto; elige lo que mejor trabaje el tema. Cada elemento encaja solo con su pareja y ninguno se repite. La app desordena la columna derecha.
 - definiciones: el niño lee cada definición y escribe la palabra. Definiciones claras, con palabras del curso y que sirvan para una sola palabra de la ficha. Las palabras se imprimen mezcladas encima. Si la ficha lleva también «unir», usa otras palabras.

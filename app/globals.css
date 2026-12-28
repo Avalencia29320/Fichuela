@@ -161,14 +161,16 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .nombre span { line-height: 7.2mm; }
 .rotulo-hoja { position: relative; height: 51mm; border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }
 .rotulo-hoja img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.baja .rotulo-hoja { height: 40mm; }
-.baja .rotulo-hoja img { object-position: 50% 65%; }
-.baja .rotulo-hoja div { top: 3mm; }
 .rotulo-hoja.limpia { height: auto; padding: 4mm 8mm; }
 .rotulo-hoja.limpia div { position: static; width: auto; }
 .rotulo-hoja div { position: absolute; left: 8mm; top: 4.5mm; width: 84mm; }
 .rotulo-hoja strong { display: block; font: 400 33pt/1 "Lilita One"; text-wrap: balance; overflow-wrap: anywhere; }
 .rotulo-hoja div span { display: block; font-size: max(9pt, 11pt / max(1, var(--ancho))); font-weight: var(--gruesa); line-height: 1.6; margin-top: 1.5mm; }
+.baja .rotulo-hoja { height: 40mm; }
+.baja .rotulo-hoja img { object-position: 50% 65%; }
+.baja .rotulo-hoja div { top: 3mm; }
+.baja .rotulo-hoja strong { font-size: 27pt; }
+.baja .rotulo-hoja div span { margin-top: .5mm; line-height: 1.4; }
 .enunciado { display: flex; align-items: center; gap: 3mm; font-weight: var(--gruesa); font-size: calc(var(--letra) + 1pt); line-height: 1.6; margin-bottom: 2mm; }
 .enunciado span { white-space: pre-line; }
 .pasos-enunciado { line-height: 1.95; }
@@ -179,10 +181,12 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .moneda { width: 9.5mm; flex: none; }
 .moneda text { font: 20px "Lilita One"; fill: var(--tinta); }
 .lectura-titulo { font-weight: var(--gruesa); font-size: calc(var(--letra) + 1pt); }
-.lectura-texto { white-space: pre-line; }
+.lectura-texto { margin-bottom: 2mm; }
+.lectura-texto p + p { margin-top: 1.2mm; }
 .pregunta { line-height: 1.6; padding-top: 2.5mm; }
 .elegir { display: grid; grid-template-columns: 78mm repeat(var(--n), 1fr); gap: 3mm; align-items: center; line-height: 1.6; padding: .8mm 0; }
-.elegir.ancha { grid-template-columns: repeat(var(--n), 1fr); gap: 0 3mm; padding-bottom: 1.5mm; }
+.elegir.ancha { grid-template-columns: repeat(var(--n), 1fr); gap: 0 3mm; padding-bottom: 3mm; }
+.compacta .elegir.ancha { padding-bottom: 2mm; }
 .elegir.ancha p { grid-column: 1 / -1; }
 .elegir b { font-weight: inherit; text-align: center; }
 .elegir u { text-decoration-skip-ink: none; text-decoration-thickness: .5mm; text-underline-offset: 1.6mm; }
@@ -192,6 +196,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .ordenar { display: grid; grid-template-columns: 9mm minmax(0, 1fr); gap: 2.5mm 4mm; align-items: center; line-height: 1.5; padding: 1mm 0; }
 .ordenar b { height: 9mm; border: .4mm solid #44506a; border-radius: 1.5mm; display: grid; place-items: center; color: #44506a; }
 .raya { display: inline-block; width: 12mm; margin: 0 .5mm; border-bottom: .3mm solid #44506a; }
+.raya.letra { width: 5mm; }
 .palabras { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 7mm; line-height: 1.8; margin-bottom: 1.5mm; }
 .palabras.caja { border: .4mm solid var(--tinta); border-radius: 3.5mm; padding: 1mm 4mm; }
 .hueco { position: relative; display: inline-block; vertical-align: baseline; width: 34mm; margin: 0 .3mm 0 1mm; border-block: .3mm solid #44506a; }
