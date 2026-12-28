@@ -83,7 +83,7 @@ const respuestaIA = (tipos: Tipo[]) => {
   return z.object({
     titulo: z.string().describe("Título de la ficha, atractivo y corto: como mucho 30 caracteres"),
     subtitulo: z.string().describe("El contenido que se trabaja, como mucho 45 caracteres"),
-    dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]).describe("El dibujo de cabecera que mejor encaja"),
+    dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]).describe("El dibujo de cabecera que mejor encaja. «agua» es un río entre montañas y sirve también para el agua, la lluvia o el paisaje; «mar» es una playa con peces, un cangrejo y un velero; «piratas», solo si la ficha habla de piratas"),
     ejercicios: z.array(z.discriminatedUnion("tipo", [primero, ...resto])),
   });
 };

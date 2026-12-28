@@ -389,8 +389,9 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
     }
     case "clasificar": {
       const palabras = ejercicio.grupos.flatMap((grupo) => grupo.palabras).filter(Boolean);
-      const lineas = Math.max(2, ...ejercicio.grupos.map((grupo) => grupo.palabras.length));
-      const columnas = ejercicio.grupos.length === 2 && lineas > 2 ? 2 : 1;
+      // Un renglón por palabra: si sobra alguno, el niño cree que le falta una respuesta.
+      const huecos = ejercicio.grupos.map((grupo) => grupo.palabras.filter(Boolean).length || 1);
+      const columnas = ejercicio.grupos.length === 2 && Math.max(...huecos) > 2 ? 2 : 1;
       return juntar(
         <>
           <Palabras lista={mezclar(palabras, palabras.join())} usada={resuelto(0, palabras.length) && palabras[0]} />
@@ -399,7 +400,7 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
               <div className="grupo" key={i}>
                 <span>{grupo.nombre}</span>
                 <div style={{ gridTemplateColumns: `repeat(${columnas}, 1fr)` }}>
-                  {Array.from({ length: Math.ceil(lineas / columnas) * columnas }, (_, k) => (
+                  {Array.from({ length: huecos[i] }, (_, k) => (
                     <Pauta key={k} alto={medida.pauta}>
                       {k === 0 && i === 0 && resuelto(0, palabras.length) && <Escrito texto={grupo.palabras[0]} medida={medida} hasta={columnas === 2 ? 34 : 48} />}
                     </Pauta>
