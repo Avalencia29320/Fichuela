@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { HUECO, mezclar, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
-import { MEDIDAS, type Curso } from "@/lib/fichas/opciones";
+import { LETRAS, MEDIDAS, type Curso, type Letra } from "@/lib/fichas/opciones";
 
 const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
@@ -24,7 +24,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   const bloques: Bloque[] = [
     { clave: "cabecera", nodo: <Encabezado contenido={contenido} />, inicio: false },
     ...contenido.ejercicios.flatMap((ejercicio, i) =>
-      trocear(ejercicio, i + 1, medida).map((nodo, j) => ({ clave: `${i}-${j}`, nodo, inicio: j === 0 })),
+      trocear(ejercicio, i + 1, medida, contenido.letra).map((nodo, j) => ({ clave: `${i}-${j}`, nodo, inicio: j === 0 })),
     ),
   ];
   const conMaestro = contenido.ejercicios.length > 0;
@@ -66,7 +66,15 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
     return () => vigia.disconnect();
   }, []);
 
-  const letra = { "--letra": `${medida.letra}pt` } as CSSProperties;
+  const { familia, talla, ancho, fina, gruesa, interlinea } = LETRAS[contenido.letra];
+  const letra = {
+    "--letra": `${medida.letra * talla}pt`,
+    "--fuente": `"${familia}"`,
+    "--fina": fina,
+    "--gruesa": gruesa,
+    "--interlinea": interlinea,
+    "--ancho": ancho,
+  } as CSSProperties;
   return (
     <div ref={marco}>
       <div className="medidor no-imprimir" aria-hidden inert ref={medidor}>
@@ -188,7 +196,7 @@ function Enunciado({ n, texto }: { n: number; texto: string }) {
 }
 
 /** Convierte un ejercicio en trozos que no se parten. El enunciado va siempre con el primero. */
-function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
+function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra): ReactNode[] {
   const enunciado = <Enunciado n={n} texto={ejercicio.enunciado} />;
   const juntar = (primero: ReactNode, resto: ReactNode[] = []) => [
     <Fragment key="inicio">
@@ -213,7 +221,8 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
         )),
       );
     case "elegir": {
-      const ancha = ejercicio.items.some((item) => item.frase.length > 34 || item.opciones.some((o) => o.length > 13));
+      const { ancho } = LETRAS[letra];
+      const ancha = ejercicio.items.some((item) => item.frase.length * ancho > 34 || item.opciones.some((o) => o.length * ancho > 13));
       const [primero, ...resto] = ejercicio.items.map((item, i) => (
         <div key={i} className={`elegir${ancha ? " ancha" : ""}`} style={{ "--n": item.opciones.length } as CSSProperties}>
           <p>{subrayar(item.frase, item.subrayada)}</p>

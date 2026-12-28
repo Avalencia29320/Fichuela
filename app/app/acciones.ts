@@ -3,9 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { esquemaContenido, type Contenido } from "@/lib/fichas/esquema";
+import { enBlanco, esquemaContenido, type Contenido } from "@/lib/fichas/esquema";
 import { generarContenido, hayClaveIA, type Encargo } from "@/lib/fichas/generar";
-import { ASIGNATURAS, ESPERA_MAXIMA_MS, LISTA_TIPOS, NIVELES, type Asignatura, type Curso, type Nivel } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, ESPERA_MAXIMA_MS, LETRAS, LISTA_TIPOS, NIVELES, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
 import { crearCliente, idUsuario } from "@/lib/supabase/servidor";
 
 type Cliente = Awaited<ReturnType<typeof crearCliente>>;
@@ -30,13 +30,16 @@ export async function crearFicha(_: EstadoCrear, datos: FormData): Promise<Estad
     nota: String(datos.get("nota") ?? "").trim().slice(0, 300),
   };
 
+  const elegida = String(datos.get("letra"));
+  const letra = (elegida in LETRAS ? elegida : "escolar") as Letra;
+
   const supabase = await crearCliente();
-  const { data, error } = await supabase.from("fichas").insert(encargo).select("id").single<{ id: string }>();
+  const { data, error } = await supabase.from("fichas").insert({ ...encargo, contenido: enBlanco(tema, letra) }).select("id").single<{ id: string }>();
   if (error) {
     console.error("No se ha guardado la ficha:", error.message);
     return { error: "No hemos podido guardar la ficha. Prueba otra vez.", tema };
   }
-  await prepararEjercicios(supabase, data.id, encargo);
+  await prepararEjercicios(supabase, data.id, encargo, letra);
   revalidatePath("/app");
   return null;
 }
@@ -50,20 +53,20 @@ export async function reintentar(id: string) {
     .update({ estado: "preparando", motivo: null, preparando_desde: new Date().toISOString() })
     .eq("id", id)
     .or(`estado.eq.sin_ejercicios,and(estado.eq.preparando,preparando_desde.lt.${caducada})`)
-    .select("tema, curso, asignatura, nivel, tipos, nota")
-    .maybeSingle<Encargo>();
-  if (data) await prepararEjercicios(supabase, id, data);
+    .select("tema, curso, asignatura, nivel, tipos, nota, letra:contenido->>letra")
+    .maybeSingle<Encargo & { letra: Letra | null }>();
+  if (data) await prepararEjercicios(supabase, id, data, data.letra ?? "escolar");
   revalidatePath("/app", "layout");
 }
 
-async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encargo) {
+async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encargo, letra: Letra) {
   if (!hayClaveIA()) return dejarSinEjercicios(supabase, id, "sin_clave");
   const { data: permitido, error } = await supabase.rpc("reservar_uso_ia");
   if (error) return dejarSinEjercicios(supabase, id, "ia");
   if (!permitido) return dejarSinEjercicios(supabase, id, "limite");
   after(async () => {
     try {
-      const contenido = await generarContenido(encargo);
+      const contenido = { ...(await generarContenido(encargo)), letra };
       const { error } = await supabase
         .from("fichas")
         .update({ contenido, estado: "lista", motivo: null })

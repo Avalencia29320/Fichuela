@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DIBUJOS, type Dibujo, type Tipo } from "./opciones";
+import { DIBUJOS, LISTA_LETRAS, type Dibujo, type Letra, type Tipo } from "./opciones";
 
 // Forma de una ficha guardada. Admite textos vacíos porque el maestro puede estar escribiendo.
 const corto = z.string().max(300);
@@ -43,11 +43,15 @@ export const esquemaContenido = z.object({
   titulo: corto,
   subtitulo: corto,
   dibujo: z.enum(Object.keys(DIBUJOS) as [Dibujo, ...Dibujo[]]),
+  letra: z.enum(LISTA_LETRAS).default("escolar"), // las fichas antiguas no la traen
   ejercicios: z.array(esquemaEjercicio).max(10),
 });
 
 export type Ejercicio = z.infer<typeof esquemaEjercicio>;
 export type Contenido = z.infer<typeof esquemaContenido>;
+
+/** La ficha antes de tener ejercicios. */
+export const enBlanco = (tema: string, letra: Letra = "escolar"): Contenido => ({ titulo: tema.slice(0, 60), subtitulo: "", dibujo: "colegio", letra, ejercicios: [] });
 
 /** El hueco de una frase de «completar». */
 export const HUECO = "___";

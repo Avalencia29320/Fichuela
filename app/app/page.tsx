@@ -18,7 +18,7 @@ export default async function MisFichas() {
   const fichas = await listarFichas();
   return (
     <>
-      <FormularioCrear />
+      <FormularioCrear letra={fichas[0]?.letra ?? "escolar"} />
       <section className="fichas">
         <h2>Mis fichas</h2>
         {fichas.length === 0 && <p className="nota">Aquí aparecerán tus fichas. Escribe un tema y crea la primera.</p>}

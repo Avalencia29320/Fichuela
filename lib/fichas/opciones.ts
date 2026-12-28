@@ -31,6 +31,24 @@ export const DIBUJOS = {
 export type Dibujo = keyof typeof DIBUJOS;
 
 /**
+ * Letras del texto impreso, todas con licencia libre (OFL). `talla` iguala la altura de la «x» con la
+ * escolar, para que todas se vean del mismo tamaño y guarden proporción con la pauta. `ancho` compara
+ * lo que ocupa una línea. `fina` y `gruesa` son los pesos de los textos y de los enunciados.
+ */
+export const LETRAS = {
+  escolar: { nombre: "Escolar enlazada", grupo: "Enlazadas", familia: "Playwrite ES", talla: 1, ancho: 1, fina: 300, gruesa: 400, interlinea: 1.9 },
+  adornada: { nombre: "Enlazada con mayúsculas adornadas", grupo: "Enlazadas", familia: "Playwrite ES Deco", talla: 1, ancho: 1, fina: 300, gruesa: 400, interlinea: 1.9 },
+  comic: { nombre: "Comic (parecida a Comic Sans)", grupo: "De imprenta", familia: "Comic Neue", talla: 1.05, ancho: 0.9, fina: 400, gruesa: 700, interlinea: 1.7 },
+  andika: { nombre: "Andika, para aprender a leer", grupo: "De imprenta", familia: "Andika", talla: 1.04, ancho: 0.95, fina: 400, gruesa: 700, interlinea: 1.7 },
+  redonda: { nombre: "Redonda (Quicksand)", grupo: "De imprenta", familia: "Quicksand", talla: 1, ancho: 0.95, fina: 500, gruesa: 700, interlinea: 1.7 },
+  manuscrita: { nombre: "Escrita a mano, sin enlazar", grupo: "De imprenta", familia: "Patrick Hand", talla: 1.11, ancho: 0.8, fina: 400, gruesa: 400, interlinea: 1.6 },
+  lexend: { nombre: "Lexend, clara y espaciada", grupo: "De imprenta", familia: "Lexend", talla: 0.99, ancho: 1, fina: 300, gruesa: 500, interlinea: 1.7 },
+  opendyslexic: { nombre: "OpenDyslexic, muy espaciada", grupo: "De imprenta", familia: "OpenDyslexic", talla: 0.93, ancho: 1.45, fina: 400, gruesa: 700, interlinea: 1.7 },
+} as const;
+export type Letra = keyof typeof LETRAS;
+export const LISTA_LETRAS = Object.keys(LETRAS) as [Letra, ...Letra[]];
+
+/**
  * Medidas por curso. `pauta` son los milímetros entre las dos líneas y `letra` el tamaño
  * del texto impreso en puntos. La de 2.º la vio una maestra; 1.º y 3.º están por confirmar en papel.
  */

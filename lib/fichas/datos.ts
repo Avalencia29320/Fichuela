@@ -1,11 +1,11 @@
 import "server-only";
 import { crearCliente } from "@/lib/supabase/servidor";
 import { esquemaContenido, type Contenido } from "./esquema";
-import { ESPERA_MAXIMA_MS, type Asignatura, type Curso } from "./opciones";
+import { ESPERA_MAXIMA_MS, type Asignatura, type Curso, type Letra } from "./opciones";
 
 export type Estado = "preparando" | "lista" | "sin_ejercicios";
 export type Motivo = "ia" | "limite" | "sin_clave";
-export type Resumen = { id: string; tema: string; curso: Curso; asignatura: Asignatura; estado: Estado; motivo: Motivo | null };
+export type Resumen = { id: string; tema: string; curso: Curso; asignatura: Asignatura; estado: Estado; motivo: Motivo | null; letra: Letra | null };
 export type Ficha = Resumen & { contenido: Contenido | null };
 
 type Fila = Resumen & { preparando_desde: string };
@@ -17,7 +17,7 @@ function resumir(fila: Fila): Resumen {
   return caducada ? { ...ficha, estado: "sin_ejercicios", motivo: "ia" } : ficha;
 }
 
-const COLUMNAS = "id, tema, curso, asignatura, estado, motivo, preparando_desde";
+const COLUMNAS = "id, tema, curso, asignatura, estado, motivo, preparando_desde, letra:contenido->>letra";
 
 export async function listarFichas(): Promise<Resumen[]> {
   const supabase = await crearCliente();
