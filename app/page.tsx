@@ -1,8 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Cabecera } from "@/componentes/Cabecera";
+import { LETRAS, type Letra } from "@/lib/fichas/opciones";
 import { idUsuario } from "@/lib/supabase/servidor";
 import ejemplo from "@/public/ficha-ejemplo.png";
+
+const MUESTRAS: [Letra, string][] = [
+  ["escolar", "Escolar enlazada"],
+  ["comic", "Parecida a Comic Sans"],
+  ["andika", "Para aprender a leer"],
+];
 
 export default async function Portada() {
   const sesion = Boolean(await idUsuario());
@@ -43,6 +50,28 @@ export default async function Portada() {
             En A4, con letra escolar y pauta.
           </li>
         </ol>
+        <section className="adaptadas">
+          <h2>Adaptada a tu clase</h2>
+          <div>
+            <h3>La letra de tu cole</h3>
+            <ul className="muestras">
+              {MUESTRAS.map(([letra, texto]) => (
+                <li key={letra} style={{ fontFamily: `"${LETRAS[letra].familia}", Andika, sans-serif`, fontSize: `${LETRAS[letra].talla}em` }}>
+                  {texto}
+                </li>
+              ))}
+            </ul>
+            <p>Y cinco letras más.</p>
+          </div>
+          <div>
+            <h3>Los ejercicios que quieras</h3>
+            <p>Comprensión lectora, verdadero o falso, unir con flechas, completar, definiciones, dictado…</p>
+          </div>
+          <div>
+            <h3>Otra versión para quien la necesita</h3>
+            <p>El mismo contenido con pasos más claros, menos ejercicios o letra más grande. Pensada para TEA, TDAH o disgrafía.</p>
+          </div>
+        </section>
         <p className="pie">Tus fichas son privadas: solo las ves tú.</p>
       </main>
     </>

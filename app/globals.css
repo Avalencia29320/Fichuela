@@ -62,6 +62,10 @@ textarea { resize: vertical; field-sizing: content; }
 .presentacion img { display: block; width: 100%; max-width: 27rem; height: auto; margin-inline: auto; border: 1px solid var(--tinta); }
 .pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; padding: 2.25rem var(--margen); list-style: none; }
 .pasos b { display: block; font-size: 1.2rem; }
+.adaptadas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem 1.5rem; margin: 0 var(--margen) 2.25rem; padding-top: 2rem; border-top: 2px solid var(--linea); }
+.adaptadas h2 { grid-column: 1 / -1; font-size: 1.9rem; }
+.adaptadas h3 { font-size: 1.2rem; margin-bottom: .3rem; }
+.muestras { list-style: none; padding: 0; line-height: 1.7; }
 .pie { padding: 0 var(--margen) 2.5rem; color: var(--gris); }
 
 /* Crear cuenta y entrar */
@@ -133,7 +137,7 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
   .presentacion, .mesa { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .presentacion { padding-block: 1.75rem; }
   .presentacion .boton { width: 100%; }
-  .pasos { grid-template-columns: 1fr; gap: 1rem; }
+  .pasos, .adaptadas { grid-template-columns: 1fr; gap: 1rem; }
   .papel { position: static; max-height: none; }
   .visor { overflow: visible; }
 }
