@@ -153,6 +153,7 @@ Tipos de ejercicio:
 - dictado: frases que repasan lo trabajado. El texto solo lo ve el maestro.
 
 Límites:
+- La cabecera de la hoja lleva un dibujo de adorno que no has visto. Ninguna lectura, pregunta, frase ni enunciado habla de un dibujo, una imagen, una foto o un cartel con un dibujo: el niño miraría el de la cabecera.
 - Personajes y textos inventados por ti. Nada de personajes de películas, series, juegos o libros, ni textos de editoriales. Si el maestro pide uno, ambienta la ficha en algo parecido y original.
 - No escribas nombres completos ni datos de alumnos, aunque aparezcan en la petición.
 - Contenido adecuado para niños.
@@ -249,7 +250,7 @@ ${
   }
 - Trabaja el mismo contenido y con la misma dificultad, pero con frases, palabras y respuestas distintas de las que hay ahora en toda la ficha. Cambiar solo un nombre o una palabra no basta.
 - La misma cantidad de elementos que tiene ahora. Si está en blanco, la que corresponde al curso.
-- Encaja con el resto de la ficha: ${conTexto ? "el texto nuevo cuenta otra cosa del mismo tema y puede tener otros personajes, y las preguntas que dependen de él se refieren al texto nuevo" : "los mismos personajes y el mismo lugar, y lo que pregunte sobre la lectura sale de su texto"}. Un ejercicio no da la respuesta de otro.
+- Encaja con el resto de la ficha: ${conTexto ? "el texto nuevo cuenta otra cosa del mismo tema, con los mismos nombres de personajes que salen en los ejercicios que no cambian, y las preguntas que dependen de él se refieren al texto nuevo" : "los mismos personajes y el mismo lugar, y lo que pregunte sobre la lectura sale de su texto"}. Un ejercicio no da la respuesta de otro.
 ${vistos.length ? `- El maestro ya ha descartado estas versiones; haz algo diferente: ${JSON.stringify(vistos)}\n` : ""}${pedirAjustes(contenido.ajustes)}`;
 }
 
