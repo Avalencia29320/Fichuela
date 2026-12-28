@@ -212,7 +212,7 @@ function Escrito({ texto, medida, hasta }: { texto: string; medida: Medida; hast
   const cabe = hasta / (texto.length * 0.56 * medida.ancho);
   return (
     <svg className="escrito" aria-hidden>
-      <text style={{ fontSize: `${Math.min((medida.pauta / 0.519) * medida.talla, cabe)}mm` }}>{texto}</text>
+      <text style={{ fontSize: `${Math.min((medida.pauta / 0.565) * medida.talla, cabe)}mm` }}>{texto}</text>
     </svg>
   );
 }
