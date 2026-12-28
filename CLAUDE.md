@@ -57,6 +57,7 @@ El contrato de arriba manda sobre todo lo demás. La persona dueña del proyecto
 - Adaptaciones: `AJUSTES` y `NECESIDADES` en `lib/fichas/opciones.ts`. La necesidad elegida nunca se guarda ni sale en la hoja, el PDF o el nombre del archivo. Los ajustes van dentro de `contenido`, sin cambiar las tablas.
 - Cambiar un ejercicio: `componentes/otroEjercicio.ts` (versiones y vuelta atrás, solo mientras la ficha está abierta) y `app/app/ficha/[id]/ejercicio/route.ts` (no guarda: guarda la mesa). Si cambia el texto de una lectura, cambian con él los `dependientes`.
 - Dictado con voz: `lib/fichas/dictado.ts` reparte el texto en trozos, `componentes/Dictado.tsx` lo dicta y `componentes/voz.ts` usa la voz del navegador (sin servicio ni clave). El texto no se enseña hasta que el maestro lo pide.
+- «Danos tu opinión»: `componentes/Opinion.tsx`, tabla `opiniones`. Solo sale si la tabla existe. Se leen en Supabase > Table Editor.
 - Comprensión lectora: en `tipos` se guarda `comprension` y la app elige los ejercicios (`TIPOS_COMPRENSION`). No es un tipo de ejercicio.
 - `app/api/latido/route.ts` y `vercel.json`: consulta programada para que Supabase no pause el proyecto.
 - `herramientas/dibujos.py`: genera los dibujos de `public/dibujos` y su versión de solo línea, para fotocopiar.

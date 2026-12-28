@@ -114,7 +114,51 @@ $$;
 revoke all on function public.reservar_ejercicio_ia() from public, anon;
 grant execute on function public.reservar_ejercicio_ia() to authenticated;
 
--- 3) Latido: devuelve solo la hora, no lee ninguna tabla.
+-- 3) Opiniones de los maestros sobre la app. Se leen en Supabase > Table Editor > opiniones.
+create table if not exists public.opiniones (
+  id bigint generated always as identity primary key,
+  creada_en timestamptz not null default now(),
+  correo text not null default coalesce(auth.jwt() ->> 'email', ''),
+  texto text not null check (char_length(btrim(texto)) between 1 and 1500),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade
+);
+create index if not exists opiniones_por_usuario on public.opiniones (user_id, creada_en);
+
+alter table public.opiniones enable row level security;
+
+drop policy if exists "Cada usuario ve sus opiniones" on public.opiniones;
+create policy "Cada usuario ve sus opiniones" on public.opiniones
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+drop policy if exists "Cada usuario envía sus opiniones" on public.opiniones;
+create policy "Cada usuario envía sus opiniones" on public.opiniones
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+-- Solo se puede escribir el texto: la fecha, el correo y el usuario los pone la base de datos.
+revoke all on public.opiniones from anon, authenticated;
+grant select, insert (texto) on public.opiniones to authenticated;
+
+-- Tope: 10 opiniones por persona y día.
+create or replace function public.limitar_opiniones()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.opiniones where user_id = new.user_id and creada_en > now() - interval '1 day') >= 10 then
+    raise exception 'limite_opiniones';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.limitar_opiniones() from public, anon, authenticated;
+
+drop trigger if exists limitar_opiniones on public.opiniones;
+create trigger limitar_opiniones before insert on public.opiniones
+  for each row execute function public.limitar_opiniones();
+
+-- 4) Latido: devuelve solo la hora, no lee ninguna tabla.
 -- La app lo llama varias veces al día para que Supabase no pause el proyecto.
 create or replace function public.latido()
 returns timestamptz

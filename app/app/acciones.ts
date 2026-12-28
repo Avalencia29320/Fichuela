@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { enBlanco, esquemaContenido, type Contenido } from "@/lib/fichas/esquema";
 import { generarContenido, hayClaveIA, type Encargo } from "@/lib/fichas/generar";
-import { ASIGNATURAS, AJUSTES, COMPRENSION, ESPERA_MAXIMA_MS, LETRAS, LISTA_AJUSTES, LISTA_TIPOS, NIVELES, TIPOS_INICIALES, type Ajuste, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, AJUSTES, COMPRENSION, ESPERA_MAXIMA_MS, LETRAS, LISTA_AJUSTES, LISTA_TIPOS, MAX_OPINION, NIVELES, TIPOS_INICIALES, type Ajuste, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
 import { crearCliente, idUsuario } from "@/lib/supabase/servidor";
 
 type Cliente = Awaited<ReturnType<typeof crearCliente>>;
@@ -131,6 +131,21 @@ export async function guardarContenido(id: string, contenido: Contenido): Promis
     .eq("id", id)
     .select("id");
   return !error && data.length === 1;
+}
+
+export type EstadoOpinion = { enviada?: boolean; error?: string } | null;
+
+/** Guarda una opinión sobre la app. El correo y la fecha los pone la base de datos. */
+export async function enviarOpinion(_: EstadoOpinion, datos: FormData): Promise<EstadoOpinion> {
+  if (!(await idUsuario())) redirect("/login");
+  const texto = String(datos.get("opinion") ?? "").trim().slice(0, MAX_OPINION);
+  if (!texto) return { error: "Escribe algo antes de enviar." };
+  const supabase = await crearCliente();
+  const { error } = await supabase.from("opiniones").insert({ texto });
+  if (!error) return { enviada: true };
+  if (error.message.includes("limite_opiniones")) return { error: "Hoy ya nos has enviado muchas opiniones, ¡gracias! Mañana puedes enviar más." };
+  console.error("No se ha guardado la opinión:", error.message);
+  return { error: "No hemos podido enviarla. Tu texto sigue aquí: prueba otra vez." };
 }
 
 export async function borrarFicha(id: string) {

@@ -27,6 +27,8 @@ export const LISTA_TIPOS = Object.keys(TIPOS) as Tipo[];
 /** Los que lleva una ficha si el maestro no toca nada: con más, no cabría en dos caras. */
 export const TIPOS_INICIALES: Tipo[] = ["lectura", "elegir", "completar", "clasificar", "dictado"];
 
+export const MAX_OPINION = 1500;
+
 /** Una ficha de comprensión lectora gira en torno a un texto más largo: la app elige los ejercicios. */
 export const COMPRENSION = "comprension";
 export const TIPOS_COMPRENSION: Tipo[] = ["lectura", "verdadero", "ordenar", "elegir"];

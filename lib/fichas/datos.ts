@@ -44,3 +44,13 @@ export async function leerFicha(id: string): Promise<Ficha | null> {
   const { tipos, contenido, ...fila } = data;
   return { ...resumir(fila), tipos, contenido: esquemaContenido.safeParse(contenido).data ?? null };
 }
+
+let hayTabla = false;
+
+/** «Danos tu opinión» solo sale si la tabla `opiniones` ya está creada en Supabase. */
+export async function sePuedeOpinar(): Promise<boolean> {
+  if (hayTabla) return true;
+  const supabase = await crearCliente();
+  const { error } = await supabase.from("opiniones").select("id").limit(1);
+  return (hayTabla = !error);
+}
