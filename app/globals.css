@@ -110,13 +110,14 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .dictado .avance { width: min(100%, 44rem); display: grid; gap: .8rem; }
 .dictado .avance > p:first-child:not(:last-child) { font-weight: 700; }
 .tiempo { height: 1.4rem; background: #fff; border: 2px solid var(--tinta); border-radius: 1rem; overflow: hidden; }
-.tiempo span { display: block; height: 100%; background: var(--amarillo); transform-origin: left; animation: gastar linear forwards; }
-@keyframes gastar { to { transform: scaleX(0); } }
+.tiempo span { display: block; height: 100%; background: var(--amarillo); transform-origin: left; transition: transform .1s linear; }
 .mandos { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
 .dictado .centro .boton { min-height: 4.2rem; padding-inline: 1.8rem; font-size: clamp(1.15rem, 1.8vw, 1.6rem); }
 .dictado .texto { max-width: 60rem; font-size: clamp(1.7rem, 3.6vw, 3.4rem); line-height: 1.7; text-align: left; white-space: pre-line; }
 .dictado .aviso { text-align: left; font-size: 1.2rem; max-width: 44rem; }
 .gustos { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: .8rem 1.5rem; }
+.gustos .boton { min-height: 3rem; }
+.gustos label { margin: 0; }
 .gustos .casilla { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; font-weight: 400; }
 
 /* Una ficha */

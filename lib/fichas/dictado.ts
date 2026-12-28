@@ -61,7 +61,8 @@ function decirSignos(trozo: string, punto: string): string {
   // La interrogación y la exclamación se dejan también escritas: así la voz las entona.
   const cuerpo = trozo.slice(0, trozo.length - cola.length) + (cola.match(/[?!]/)?.[0] ?? "");
   // Si la frase sigue, una coma: la voz no baja como si hubiera terminado.
-  return [...inicio, cuerpo, ...final].join(". ").replace(/([?!])\. /g, "$1 ") + (final.length ? "." : ",");
+  // Entre medias también comas: con un punto, las voces de Windows callan un segundo entero.
+  return [...inicio, cuerpo, ...final].join(", ").replace(/([?!…]), /g, "$1 ") + (final.length ? "." : ",");
 }
 
 export function prepararDictado(texto: string, curso: Curso): Paso[] {
@@ -73,9 +74,19 @@ export function prepararDictado(texto: string, curso: Curso): Paso[] {
     suyas.forEach((oracion, j) => {
       const punto = j < suyas.length - 1 ? "punto y seguido" : i < parrafos.length - 1 ? "punto y aparte" : "punto final";
       oraciones.push(oracion);
-      for (const parte of oracion.split(/(?<=[,;:])\s+/)) {
-        for (const trozo of repartir(palabrasDe(parte), PALABRAS_POR_TROZO[curso])) trozos.push({ texto: trozo, dicho: decirSignos(trozo, punto) });
+      const partes = oracion.split(/(?<=[,;:])\s+/).flatMap((parte) => repartir(palabrasDe(parte), PALABRAS_POR_TROZO[curso]));
+      const suyos: typeof trozos = [];
+      for (const parte of partes) {
+        const previo = suyos.at(-1);
+        const dicho = decirSignos(parte, punto);
+        // «Hoy,» o «y tú.» no se dictan solos: van con el trozo de al lado si no queda demasiado largo.
+        const [a, b] = [palabrasDe(previo?.texto ?? "").length, palabrasDe(parte).length];
+        if (previo && Math.min(a, b) <= 2 && a + b <= PALABRAS_POR_TROZO[curso] + 1) {
+          previo.texto += ` ${parte}`;
+          previo.dicho += ` ${dicho}`;
+        } else suyos.push({ texto: parte, dicho });
       }
+      trozos.push(...suyos);
     });
   });
   if (!trozos.length) return [];

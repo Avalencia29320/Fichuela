@@ -25,10 +25,11 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
   const [cual, setCual] = useState(0);
   const [n, setN] = useState(0);
   const [marcha, setMarcha] = useState<Marcha>("quieto");
-  const [espera, setEspera] = useState(0); // lo que dura la barra, en ms; 0 si pasa el maestro
+  const [dichoYa, setDichoYa] = useState(false); // ya ha sonado todas las veces: se puede pasar
   const [mudo, setMudo] = useState(false);
   const [visible, setVisible] = useState(false);
   const [gustos, setGustos] = useState(GUSTOS);
+  const tiempo = useRef<HTMLSpanElement>(null); // la barra: se mueve sin volver a pintar la página
   const marco = useRef<HTMLDivElement>(null);
   const turno = useRef(0); // cada orden del maestro anula lo que estuviera sonando
   const { texto, pasos } = dictados[cual];
@@ -56,7 +57,15 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
       setMarcha("sonando");
       setN(desde);
       if (speechSynthesis.speaking || speechSynthesis.pending) await callar();
-      const reposo = (ms: number) => new Promise((seguir) => setTimeout(seguir, ms));
+      // Va gastando la espera poco a poco, y así un cambio del maestro se nota al momento.
+      const reposo = async (duracion: () => number) => {
+        for (let queda = 1; queda > 0 && sigue(); ) {
+          if (tiempo.current) tiempo.current.style.transform = `scaleX(${queda})`;
+          await new Promise((seguir) => setTimeout(seguir, 100));
+          const ms = duracion();
+          if (ms) queda -= 100 / ms; // con 0 espera a que el maestro pase
+        }
+      };
       for (let i = desde; i < pasos.length && sigue(); i++) {
         const paso = pasos[i];
         setN(i);
@@ -73,16 +82,16 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
               return;
             }
           }
-          const { espera } = actual.current.gustos;
-          const manual = espera === "mano";
-          const escribir = Math.max(2500, paso.letras * msPorLetra * ESPERAS[espera][1]);
-          // Entre las dos lecturas del trozo, un tercio de la espera; después, el resto.
-          const ms = paso.fase !== "escribir" ? (manual ? 0 : 3500) : vez === 0 ? (manual ? 3000 : escribir / 3) : manual ? 0 : (escribir * 2) / 3;
           if (i === pasos.length - 1) break;
-          setEspera(ms);
+          setDichoYa(paso.fase !== "escribir" || vez === 1);
           setMarcha("esperando");
-          if (!ms) return; // el maestro pasa al siguiente
-          await reposo(ms);
+          await reposo(() => {
+            const { espera } = actual.current.gustos;
+            if (espera === "mano") return vez === 0 && paso.fase === "escribir" ? 3000 : 0;
+            if (paso.fase !== "escribir") return 3500;
+            // Entre las dos lecturas del trozo, un tercio de la espera; después, el resto.
+            return (Math.max(2500, paso.letras * msPorLetra * ESPERAS[espera][1]) * (vez === 0 ? 1 : 2)) / 3;
+          });
           if (!sigue()) return;
         }
       }
@@ -90,6 +99,15 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
     },
     [pasos, msPorLetra],
   );
+
+  /** Una frase corta para elegir la voz y la velocidad sin empezar el dictado. */
+  async function probar() {
+    const mio = ++turno.current;
+    setMudo(false);
+    if (speechSynthesis.speaking || speechSynthesis.pending) await callar();
+    const { voz, gustos } = actual.current;
+    if (voz && turno.current === mio && !(await decir("Hola, esta es la voz del dictado.", voz, VELOCIDADES[gustos.velocidad][1])) && turno.current === mio) setMudo(true);
+  }
 
   const parar = (como: Marcha) => {
     turno.current++;
@@ -179,6 +197,7 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
                 <button type="button" className="boton fuerte" disabled={!voz} onClick={() => ir(0)}>
                   {voces ? "Empezar" : "Buscando la voz…"}
                 </button>
+                {mudo && <p className="error">La voz no ha sonado. Mira el volumen y la conexión, o elige otra voz.</p>}
               </>
             )}
           </>
@@ -194,11 +213,11 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
                   Trozo {n} de {trozos}
                 </p>
               )}
-              <div className="tiempo">{marcha === "esperando" && espera > 0 && <span key={`${n}-${espera}`} style={{ animationDuration: `${espera}ms` }} />}</div>
+              <div className="tiempo">{marcha === "esperando" && <span ref={tiempo} />}</div>
               {mudo ? (
                 <p className="error">La voz no ha sonado. Mira el volumen y la conexión, o elige otra voz abajo, y pulsa Seguir.</p>
               ) : (
-                <p>{marcha === "sonando" ? "Escuchad…" : marcha === "pausa" ? "En pausa" : espera ? "Tiempo para escribir" : "Cuando estéis, pulsa Siguiente"}</p>
+                <p>{marcha === "sonando" ? "Escuchad…" : marcha === "pausa" ? "En pausa" : gustos.espera === "mano" && dichoYa ? "Pulsa Siguiente para continuar" : paso.fase === "escribir" ? "Tiempo para escribir" : "Preparad el lápiz"}</p>
               )}
             </div>
             <div className="mandos">
@@ -271,6 +290,11 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
               ))}
             </select>
           </label>
+          {marcha === "quieto" && (
+            <button type="button" className="boton menor" disabled={!voz} onClick={probar}>
+              Probar la voz
+            </button>
+          )}
           <label>
             Tiempo para escribir
             <select value={gustos.espera} onChange={(e) => elegir({ espera: e.target.value as Gustos["espera"] })}>
