@@ -1,4 +1,4 @@
-"""Genera los cinco dibujos de cabecera en public/dibujos. Uso: python3 herramientas/dibujos.py"""
+"""Genera los dibujos de cabecera en public/dibujos. Uso: python3 herramientas/dibujos.py"""
 import math
 import pathlib
 from piezas import *
@@ -79,6 +79,13 @@ def cole():
 def lapiz(): return p('M-8 0 H8 V-62 H-8Z', GOLD) + p('M-8 -62 L0 -80 L8 -62Z', SAND) + p('M-3 -73 L0 -80 L3 -73Z', K) + p('M0 0 V-62', w=1.8) + p('M-8 0 H8 V9 H-8Z', CORAL)
 def libros(): return p('M-30 0 H30 V-12 H-30Z', TEAL) + p('M-26 -12 H26 V-24 H-26Z', CORAL) + p('M-28 -24 H22 V-35 H-28Z', GOLD) + p('M-18 0 V-12 M-14 -12 V-24 M-18 -24 V-35', w=2)
 
+def montana(s=1):
+    return g(0, 0, s, p('M-78 0 L-6 -112 Q0 -120 6 -112 L78 0Z', '#b9c4d6') + p('M-29 -76 L-6 -112 Q0 -120 6 -112 L29 -76 L16 -84 L6 -70 L-6 -82 L-16 -70Z', '#fff'))
+def pato():
+    o = p('M-36 -24 Q-36 6 0 6 Q38 6 36 -20 L34 -36 H10 Q14 -22 4 -20 Q-14 -24 -22 -16 Q-30 -16 -36 -24Z', '#fff') + p('M-14 -10 Q-2 -18 12 -8 Q4 4 -10 0Z', SAND)
+    return o + p('M36 -40 L54 -36 L36 -31Z', GOLD) + c(24, -36, 16, '#fff') + dot(29, -39, 3)
+def junco(x, y): return p(f'M{x} {y} V{y-44} M{x+11} {y} V{y-34} M{x-9} {y} Q{x-10} {y-16} {x-18} {y-24}', '#fff0', 2.6) + p(f'M{x-4} {y-40} V{y-58} H{x+4} V{y-40}Z', WOOD) + p(f'M{x+7} {y-30} V{y-46} H{x+15} V{y-30}Z', WOOD)
+
 capitan = pirate(24, 34, 36, '#e0a982', CORAL, 'cap', hair=WOOD2, arm='tele')
 barco = g(570, 148, 1.12, g(-48, 2, .95, capitan) + ship() + g(86, -32, .62, parrot(), 0, -1))
 
@@ -90,6 +97,9 @@ ESCENAS = {
         + ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r*.36}" fill="#e9ecf8" stroke="{K}" stroke-width="2"/>' for x, y, r in ((390, 194, 16), (612, 192, 20), (520, 198, 10))) + g(676, 46, 1, planeta(26, SAND, True)) + g(428, 78, 1, planeta(14, TEAL)) + g(676, 150, .9, cohete(), 14) + g(520, 184, 1.12, astronauta())),
     'bosque': (CIELO, sol(712, 32) + nube(396, 46, .7) + g(424, 178, 1.05, pino()) + g(684, 180, 1.1, pino()) + suelo('#cfe6bb') + g(486, 182, 1.32, arbol()) + g(626, 178, 1.2, arbol('#8fc27a')) + g(558, 188, 1.12, zorro())
         + g(656, 192, .95, buho()) + g(430, 192, .9, seta()) + g(714, 194, .8, seta(GOLD)) + hierba(388, 190) + hierba(604, 198)),
+    'agua': (CIELO, sol() + nube(392, 50, .7) + g(596, 134, .82, montana()) + g(508, 136, 1, montana()) + p(f'M-6 186 Q150 172 320 170 Q430 128 520 126 T{W+6} 128 V{H+6} H-6Z', '#cfe6bb')
+        + p(f'M514 125 Q548 136 522 144 Q478 152 520 162 Q560 170 420 {H+6} H{W+6} V158 Q640 160 596 152 Q560 146 572 137 Q574 128 530 125Z', TEAL) + p('M610 170 q10 -6 20 0 t20 0 M496 194 q9 -6 18 0 t18 0 M690 194 q9 -6 18 0 t18 0 M534 150 q7 -4 14 0', '#fff0', 2.2)
+        + g(452, 164, .8, arbol()) + g(690, 146, .72, arbol('#8fc27a')) + g(716, 150, .6, pino()) + g(584, 188, .8, pato()) + g(672, 170, .85, fish(CORAL), -28) + p('M644 188 q7 -9 15 0', '#fff0', 2.2) + junco(424, 202) + hierba(388, 184)),
     'colegio': (CIELO, sol() + nube(398, 52, .8) + suelo('#cfe6bb') + g(540, 178, 1.12, cole()) + g(690, 180, .95, arbol()) + g(428, 192, .92, nino('#e0a982', CORAL, WOOD2, True, GOLD)) + g(646, 194, .92, nino('#b87a52', TEAL, K, False, CORAL)) + g(366, 190, .8, libros()) + g(710, 192, .7, lapiz(), 8)),
 }
 

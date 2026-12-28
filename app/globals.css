@@ -161,14 +161,18 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .nombre span { line-height: 7.2mm; }
 .rotulo-hoja { position: relative; height: 51mm; border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }
 .rotulo-hoja img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.baja .rotulo-hoja { height: 40mm; }
+.baja .rotulo-hoja img { object-position: 50% 65%; }
+.baja .rotulo-hoja div { top: 3mm; }
 .rotulo-hoja.limpia { height: auto; padding: 4mm 8mm; }
 .rotulo-hoja.limpia div { position: static; width: auto; }
 .rotulo-hoja div { position: absolute; left: 8mm; top: 4.5mm; width: 84mm; }
 .rotulo-hoja strong { display: block; font: 400 33pt/1 "Lilita One"; text-wrap: balance; overflow-wrap: anywhere; }
-.rotulo-hoja div span { display: block; font-size: calc(11pt / max(1, var(--ancho))); font-weight: var(--gruesa); line-height: 1.6; margin-top: 1.5mm; }
+.rotulo-hoja div span { display: block; font-size: max(9pt, 11pt / max(1, var(--ancho))); font-weight: var(--gruesa); line-height: 1.6; margin-top: 1.5mm; }
 .enunciado { display: flex; align-items: center; gap: 3mm; font-weight: var(--gruesa); font-size: calc(var(--letra) + 1pt); line-height: 1.6; margin-bottom: 2mm; }
 .enunciado span { white-space: pre-line; }
-.enunciado mark { background: #fbe08f; color: inherit; font-weight: 700; padding: 0 1mm; border-radius: 1mm; }
+.pasos-enunciado { line-height: 1.95; }
+.enunciado mark { display: inline-block; background: #fbe08f; color: inherit; font-weight: 700; line-height: 1.6; padding: 0 1mm; border-radius: 1mm; }
 .escrito { position: absolute; left: 1mm; top: calc(var(--arriba) + var(--alto)); width: 1px; height: 1px; overflow: visible; fill: #44506a; }
 .hueco .escrito { top: 100%; }
 .rodeada { font-style: normal; border: .5mm solid #44506a; border-radius: 50%; padding: .5mm 3mm; }
@@ -198,8 +202,8 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .unir hr { grid-column: 3; border: 0; border-top: .5mm solid #44506a; margin: 0 -2mm; }
 .unir i { width: 2.4mm; height: 2.4mm; border-radius: 50%; background: var(--tinta); print-color-adjust: exact; }
 .unir i:nth-of-type(even) { grid-column: 4; }
-.unir span:nth-of-type(even) { padding-left: 2mm; }
-.unir span:nth-of-type(odd) { padding-right: 2mm; }
+.unir span:nth-of-type(even) { padding-left: 3mm; }
+.unir span:nth-of-type(odd) { padding-right: 4mm; }
 .definicion { display: grid; grid-template-columns: minmax(0, 1fr) 52mm; gap: 5mm; align-items: center; line-height: 1.5; }
 .grupos { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5mm; }
 .grupo { border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }

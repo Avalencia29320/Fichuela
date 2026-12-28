@@ -36,6 +36,7 @@ export const DIBUJOS = {
   animales: "Animales",
   espacio: "Espacio",
   bosque: "Bosque",
+  agua: "Río",
   colegio: "Colegio",
 } as const;
 export type Dibujo = keyof typeof DIBUJOS;

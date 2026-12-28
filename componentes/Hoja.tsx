@@ -8,6 +8,7 @@ const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
 const AIRE = 5; // mm mínimos antes de cada ejercicio
 const AIRE_COMPACTO = 3.5; // lo mismo en la versión compacta
+const CABECERA_BAJA = 11; // mm que se ahorran con el dibujo más bajo; el alto está en globals.css
 const AIRE_EXTRA = 8; // mm que se pueden añadir para llenar la página
 const RESPUESTA_CORTA = 32; // letras que caben de sobra en un renglón
 
@@ -33,7 +34,7 @@ type Pagina = { indices: number[]; aire: number };
 
 /**
  * La ficha en páginas A4: mide cada bloque y lo reparte sin partir ejercicios por la mitad.
- * En 3.º se mide también con los renglones algo más juntos, y se usa así solo si ahorra una cara.
+ * Si así se ahorra una cara, baja el dibujo de cabecera y, en 3.º, junta algo los renglones. La pauta no cambia.
  */
 export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso }) {
   const medida = medir(contenido, curso);
@@ -41,6 +42,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   // Juntar renglones solo tiene sentido si nadie ha pedido más aire.
   const compactable = curso === 3 && !con("espacio") && !con("grande") && !con("menos");
   const porHoja = con("menos") ? 2 : Infinity;
+  const sinDibujo = con("limpia");
   const clase = `escolar${con("espacio") ? " holgada" : ""}`;
   const bloques: Bloque[] = [
     { clave: "cabecera", nodo: <Encabezado contenido={contenido} />, inicio: false },
@@ -53,21 +55,25 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   const medidor = useRef<HTMLDivElement>(null);
   const marco = useRef<HTMLDivElement>(null);
   const [paginas, setPaginas] = useState<Pagina[]>([]);
-  const [compacta, setCompacta] = useState(false);
+  const [version, setVersion] = useState({ compacta: false, baja: false });
   const [escala, setEscala] = useState(1);
 
   const repartir = useCallback(() => {
     if (!medidor.current) return;
-    const [normal, junta] = Array.from(medidor.current.children, ({ children: cajas }, i) => {
+    const versiones = Array.from(medidor.current.children).flatMap(({ children: cajas }, i) => {
       const altos = Array.from(cajas, (caja) => caja.getBoundingClientRect().height / MM);
       const inicios = Array.from(cajas, (caja) => caja.hasAttribute("data-inicio"));
-      return paginar(altos, inicios, i ? AIRE_COMPACTO : AIRE, porHoja);
+      return (sinDibujo ? [false] : [false, true]).map((baja) => ({
+        compacta: i > 0,
+        baja,
+        paginas: paginar(baja ? [altos[0] - CABECERA_BAJA, ...altos.slice(1)] : altos, inicios, i ? AIRE_COMPACTO : AIRE, porHoja),
+      }));
     });
-    const ahorra = Boolean(junta) && junta.length < normal.length;
-    const nuevas = ahorra ? junta : normal;
-    setCompacta(ahorra);
+    // De las que ocupan menos caras, la primera: es la que menos cambia.
+    const { paginas: nuevas, compacta, baja } = versiones.reduce((mejor, otra) => (otra.paginas.length < mejor.paginas.length ? otra : mejor));
+    setVersion((antes) => (antes.compacta === compacta && antes.baja === baja ? antes : { compacta, baja }));
     setPaginas((antes) => (JSON.stringify(antes) === JSON.stringify(nuevas) ? antes : nuevas));
-  }, [porHoja]);
+  }, [porHoja, sinDibujo]);
 
   useLayoutEffect(repartir, [contenido, curso, repartir]);
   useEffect(() => {
@@ -99,8 +105,8 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   return (
     <div ref={marco}>
       <div className="medidor no-imprimir" aria-hidden inert ref={medidor}>
-        {(compactable ? ["", " compacta"] : [""]).map((version) => (
-          <div className={`${clase}${version}`} style={letra} key={version}>
+        {(compactable ? ["", " compacta"] : [""]).map((junta) => (
+          <div className={`${clase}${junta}`} style={letra} key={junta}>
             {bloques.map(({ clave, nodo, inicio }) => (
               <div className="bloque" key={clave} data-inicio={inicio ? "" : undefined}>
                 {nodo}
@@ -111,7 +117,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
       </div>
       <div className="hojas">
         {paginas.map(({ indices, aire }, n) => (
-          <section className={`hoja ${clase}${compacta ? " compacta" : ""}`} key={n} style={{ ...letra, zoom: escala }} aria-label={`Página ${n + 1}`}>
+          <section className={`hoja ${clase}${version.compacta ? " compacta" : ""}${version.baja ? " baja" : ""}`} key={n} style={{ ...letra, zoom: escala }} aria-label={`Página ${n + 1}`}>
             {indices.map((i, orden) =>
               bloques[i] ? (
                 <div className="bloque" key={bloques[i].clave} style={bloques[i].inicio && orden ? { marginTop: `${aire}mm` } : undefined}>
@@ -120,7 +126,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
               ) : null,
             )}
             <footer>
-              <span>{con("limpia") ? "" : "Colorea la moneda de cada ejercicio que termines."}</span>
+              <span>{sinDibujo ? "" : "Colorea la moneda de cada ejercicio que termines."}</span>
               <span>{n + 1}</span>
             </footer>
           </section>
@@ -234,7 +240,7 @@ function destacar(texto: string) {
 
 function Enunciado({ n, texto, marcado }: { n: number; texto: string; marcado: boolean }) {
   return (
-    <div className="enunciado">
+    <div className={`enunciado${texto.includes("\n") ? " pasos-enunciado" : ""}`}>
       <svg className="moneda" viewBox="0 0 40 40" aria-hidden>
         <circle cx="20" cy="20" r="18" fill="#fff" stroke="#1f2a44" strokeWidth="2.4" />
         <circle cx="20" cy="20" r="14" fill="none" stroke="#1f2a44" strokeWidth="1.2" strokeDasharray="2 2.4" />
@@ -429,6 +435,9 @@ function subrayar(frase: string, palabra: string) {
   );
 }
 
+/** En la hoja del maestro cada ejercicio ya lleva su número: los pasos van seguidos, sin «1.º», «2.º»… */
+const sinNumeros = (enunciado: string) => (enunciado.includes("\n") ? enunciado.replace(/^\s*\d+\.?º?\)?\s*/gm, "") : enunciado);
+
 function HojaMaestro({ contenido, pauta }: { contenido: Contenido; pauta: number }) {
   return (
     <>
@@ -439,7 +448,7 @@ function HojaMaestro({ contenido, pauta }: { contenido: Contenido; pauta: number
       {contenido.ejercicios.map((ejercicio, i) => (
         <div key={i}>
           <h3>
-            {i + 1}. {ejercicio.tipo === "dictado" ? "Texto del dictado" : ejercicio.enunciado}
+            {i + 1}. {ejercicio.tipo === "dictado" ? "Texto del dictado" : sinNumeros(ejercicio.enunciado)}
           </h3>
           <p className="hecho">{solucion(ejercicio)}</p>
         </div>
