@@ -2,7 +2,8 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { desorden, HUECO, mezclar, ordenDerecha, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
-import { LETRAS, MEDIDAS, type Ajuste, type Curso } from "@/lib/fichas/opciones";
+import { LETRAS, MEDIDAS, VERSIONES, type Ajuste, type Curso, type Nivel } from "@/lib/fichas/opciones";
+import { Marca } from "./Marca";
 
 const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
@@ -34,9 +35,10 @@ type Pagina = { indices: number[]; aire: number; suelta: boolean };
 
 /**
  * La ficha en páginas A4: mide cada bloque y lo reparte sin partir ejercicios por la mitad.
+ * `marca`: si la ficha tiene varios niveles, una forma al pie dice al maestro cuál es.
  * Si así se ahorra una cara, baja el dibujo de cabecera y, en 3.º, junta algo los renglones. La pauta no cambia.
  */
-export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso }) {
+export function Hoja({ contenido, curso, marca }: { contenido: Contenido; curso: Curso; marca?: Nivel }) {
   const medida = medir(contenido, curso);
   const con = (ajuste: Ajuste) => contenido.ajustes.includes(ajuste);
   // Juntar renglones solo tiene sentido si nadie ha pedido más aire.
@@ -128,13 +130,16 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
             )}
             <footer>
               <span>{sinDibujo ? "" : "Colorea la moneda de cada ejercicio que termines."}</span>
-              <span>{n + 1}</span>
+              <span>
+                {marca && <Marca nivel={marca} />}
+                {n + 1}
+              </span>
             </footer>
           </section>
         ))}
         {conMaestro && (
           <section className="hoja maestro" style={{ zoom: escala }} aria-label="Hoja para el maestro">
-            <HojaMaestro contenido={contenido} pauta={medida.pauta} />
+            <HojaMaestro contenido={contenido} pauta={medida.pauta} marca={marca} />
           </section>
         )}
       </div>
@@ -455,13 +460,18 @@ function subrayar(frase: string, palabra: string) {
 /** En la hoja del maestro cada ejercicio ya lleva su número: los pasos van seguidos, sin «1.º», «2.º»… */
 const sinNumeros = (enunciado: string) => (enunciado.includes("\n") ? enunciado.replace(/^\s*\d+\.?º?\)?\s*/gm, "") : enunciado);
 
-function HojaMaestro({ contenido, pauta }: { contenido: Contenido; pauta: number }) {
+function HojaMaestro({ contenido, pauta, marca }: { contenido: Contenido; pauta: number; marca?: Nivel }) {
   return (
     <>
       <h2>Hoja para el maestro</h2>
       <p>
         «{contenido.titulo}». Imprime en A4, a tamaño real (100 %). La pauta mide {String(pauta).replace(".", ",")} mm.
       </p>
+      {marca && (
+        <p>
+          <Marca nivel={marca} /> <strong>Versión {VERSIONES[marca].de}.</strong> Sus hojas llevan un {VERSIONES[marca].forma} al pie, junto al número.
+        </p>
+      )}
       {contenido.ejercicios.map((ejercicio, i) => (
         <div key={i}>
           <h3>

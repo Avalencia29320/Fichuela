@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { borrarFicha, crearAdaptada, reintentar } from "@/app/app/acciones";
+import { borrarFicha, crearAdaptada, crearNiveles, reintentar } from "@/app/app/acciones";
 import { Adaptar } from "@/componentes/Adaptar";
 import { BorrarFicha } from "@/componentes/BorrarFicha";
 import { Enviar } from "@/componentes/Enviar";
 import { MesaFicha } from "@/componentes/MesaFicha";
+import { Niveles, OtrasVersiones } from "@/componentes/Niveles";
 import { Refrescar } from "@/componentes/Refrescar";
-import { leerFicha } from "@/lib/fichas/datos";
-import { enBlanco } from "@/lib/fichas/esquema";
-import { ASIGNATURAS, COMPRENSION } from "@/lib/fichas/opciones";
+import { fichasConIaQueQuedan, leerFicha, leerSerie } from "@/lib/fichas/datos";
+import { enBlanco, estaVacio } from "@/lib/fichas/esquema";
+import { ASIGNATURAS, COMPRENSION, LISTA_NIVELES } from "@/lib/fichas/opciones";
 import { idUsuario } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Ficha" };
@@ -21,6 +22,10 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
   const ficha = await leerFicha(id);
   if (!ficha) notFound();
 
+  const [serie, quedan] = await Promise.all([leerSerie(ficha), fichasConIaQueQuedan()]);
+  const faltan = LISTA_NIVELES.filter((nivel) => !serie.some((una) => una.nivel === nivel));
+  const conEjercicios = ficha.contenido?.ejercicios.some((uno) => !estaVacio(uno));
+
   const arriba = (
     <>
       <Link href="/app">Volver a Mis fichas</Link>
@@ -28,6 +33,7 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
       <p className="nota">
         {ficha.curso}.º, {ASIGNATURAS[ficha.asignatura]}
       </p>
+      <OtrasVersiones serie={serie} actual={ficha.id} />
     </>
   );
 
@@ -47,6 +53,9 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
 
   return (
     <MesaFicha
+      key={ficha.id}
+      marca={serie.length > 1 ? ficha.nivel : undefined}
+      juntas={serie.filter((una) => una.estado === "lista").length}
       id={ficha.id}
       curso={ficha.curso}
       comprension={ficha.tipos.includes(COMPRENSION)}
@@ -77,6 +86,8 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
       }
       abajo={
         <>
+          <Refrescar activo={serie.some((una) => una.estado === "preparando")} />
+          {conEjercicios && <Niveles nivel={ficha.nivel} faltan={faltan} quedan={quedan} accion={crearNiveles.bind(null, ficha.id)} />}
           {Boolean(ficha.contenido?.ejercicios.length) && <Adaptar accion={crearAdaptada.bind(null, ficha.id)} />}
           <BorrarFicha accion={borrarFicha.bind(null, ficha.id)} />
         </>

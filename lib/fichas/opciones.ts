@@ -10,6 +10,17 @@ export const NIVELES = {
   avanzado: "Con más reto",
 } as const;
 export type Nivel = keyof typeof NIVELES;
+export const LISTA_NIVELES = Object.keys(NIVELES) as Nivel[];
+
+/** «Una ficha, tres niveles»: cómo ve el maestro cada versión. En la hoja del niño solo sale la forma. */
+export const VERSIONES: Record<Nivel, { nombre: string; de: string; forma: string }> = {
+  sencillo: { nombre: "Refuerzo", de: "de refuerzo", forma: "triángulo" },
+  normal: { nombre: "Normal", de: "normal", forma: "círculo" },
+  avanzado: { nombre: "Ampliación", de: "de ampliación", forma: "cuadrado" },
+};
+
+/** El mismo tope por persona que `reservar_uso_ia` en supabase/esquema.sql. */
+export const FICHAS_IA_AL_DIA = 20;
 
 export const TIPOS = {
   lectura: "Lectura con preguntas",

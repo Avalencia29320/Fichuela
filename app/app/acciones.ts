@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { enBlanco, esquemaContenido, type Contenido } from "@/lib/fichas/esquema";
-import { generarContenido, hayClaveIA, type Encargo } from "@/lib/fichas/generar";
-import { ASIGNATURAS, AJUSTES, COMPRENSION, ESPERA_MAXIMA_MS, LETRAS, LISTA_AJUSTES, LISTA_TIPOS, MAX_OPINION, NIVELES, TIPOS_INICIALES, type Ajuste, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
+import { enBlanco, esquemaContenido, estaVacio, type Contenido } from "@/lib/fichas/esquema";
+import { claveSerie, leerFicha, leerSerie } from "@/lib/fichas/datos";
+import { generarContenido, hayClaveIA, type Encargo, type Modelo } from "@/lib/fichas/generar";
+import { ASIGNATURAS, AJUSTES, COMPRENSION, ESPERA_MAXIMA_MS, LETRAS, LISTA_AJUSTES, LISTA_NIVELES, LISTA_TIPOS, MAX_OPINION, NIVELES, TIPOS_INICIALES, type Ajuste, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
 import { crearCliente, idUsuario } from "@/lib/supabase/servidor";
 
 type Cliente = Awaited<ReturnType<typeof crearCliente>>;
@@ -58,7 +59,7 @@ export async function crearAdaptada(id: string, _: string | null, datos: FormDat
   if (!fila || !original?.ejercicios.length) return "Esta ficha todavía no tiene ejercicios.";
 
   const { contenido: _original, ...encargo } = fila;
-  const contenido: Contenido = { ...original, ajustes };
+  const contenido: Contenido = { ...original, ajustes, origen: "" };
   const conIA = ajustes.some((ajuste) => AJUSTES[ajuste].ia);
   const tema = `${encargo.tema.replace(/ \(adaptada\)$/, "").slice(0, 185)} (adaptada)`;
   const { data, error } = await supabase
@@ -70,6 +71,43 @@ export async function crearAdaptada(id: string, _: string | null, datos: FormDat
   if (conIA) await prepararEjercicios(supabase, data.id, encargo, contenido);
   revalidatePath("/app");
   redirect(`/app/ficha/${data.id}`);
+}
+
+/** Hace los niveles que faltan de una ficha, cada uno en su propia ficha. La original no se toca. */
+export async function crearNiveles(id: string, _: string | null): Promise<string | null> {
+  const ficha = await leerFicha(id);
+  if (!ficha?.contenido?.ejercicios.some((uno) => !estaVacio(uno))) return "Esta ficha todavía no tiene ejercicios.";
+  const hechos = (await leerSerie(ficha)).map(({ nivel }) => nivel);
+  const faltan = LISTA_NIVELES.filter((nivel) => !hechos.includes(nivel));
+  const supabase = await crearCliente();
+  const { data: fila } = await supabase.from("fichas").select(COLUMNAS_ENCARGO).eq("id", id).maybeSingle<FilaEncargo>();
+  if (!fila) return "No hemos podido leer la ficha. Prueba otra vez.";
+  if (!hayClaveIA()) return "Ahora mismo no se pueden pedir ejercicios a la IA.";
+
+  const { contenido: _original, ...encargo } = fila;
+  // Sin ejercicios hasta que conteste la IA: si falla, nadie reparte por error la original como si fuera otro nivel.
+  const contenido: Contenido = { ...ficha.contenido, origen: claveSerie(ficha), ejercicios: [] };
+  let creadas = 0;
+  for (const nivel of faltan) {
+    const permiso = await reservar(supabase);
+    if (permiso !== "si" && !creadas) return permiso === "limite" ? "Hoy ya se han hecho todas las fichas con IA que permite la app. Prueba mañana." : "No hemos podido crear las versiones. Prueba otra vez.";
+    const { data, error } = await supabase.from("fichas").insert({ ...encargo, nivel, contenido }).select("id").single<{ id: string }>();
+    if (error) return "No hemos podido guardar todas las versiones. Prueba otra vez.";
+    creadas++;
+    await prepararEjercicios(supabase, data.id, { ...encargo, nivel }, contenido, permiso);
+  }
+  revalidatePath("/app", "layout");
+  return null;
+}
+
+/** La ficha de la que copiar la estructura: la original o, si se ha borrado, otra de sus versiones. */
+async function buscarModelo(supabase: Cliente, id: string, origen: string): Promise<Modelo | undefined> {
+  const { data } = await supabase.from("fichas").select("id, nivel, contenido").or(`id.eq.${origen},contenido->>origen.eq.${origen}`).neq("id", id).returns<{ id: string; nivel: Nivel; contenido: unknown }[]>();
+  const modelos = (data ?? []).flatMap((fila) => {
+    const contenido = esquemaContenido.safeParse(fila.contenido).data;
+    return contenido?.ejercicios.some((uno) => !estaVacio(uno)) ? [{ ...fila, contenido }] : [];
+  });
+  return modelos.find((uno) => uno.id === origen) ?? modelos.find((uno) => uno.nivel === "normal") ?? modelos[0];
 }
 
 const COLUMNAS_ENCARGO = "tema, curso, asignatura, nivel, tipos, nota, contenido";
@@ -93,16 +131,23 @@ export async function reintentar(id: string) {
   revalidatePath("/app", "layout");
 }
 
-/** `base` trae la letra y los ajustes elegidos y, si se adapta una ficha ya hecha, sus ejercicios. */
-async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encargo, base: Contenido) {
-  if (!hayClaveIA()) return dejarSinEjercicios(supabase, id, "sin_clave");
+type Permiso = "si" | "limite" | "ia";
+
+async function reservar(supabase: Cliente): Promise<Permiso> {
   const { data: permitido, error } = await supabase.rpc("reservar_uso_ia");
-  if (error) return dejarSinEjercicios(supabase, id, "ia");
-  if (!permitido) return dejarSinEjercicios(supabase, id, "limite");
+  return error ? "ia" : permitido ? "si" : "limite";
+}
+
+/** `base` trae la letra y los ajustes elegidos y, si se adapta una ficha ya hecha, sus ejercicios. */
+async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encargo, base: Contenido, reservado?: Permiso) {
+  if (!hayClaveIA()) return dejarSinEjercicios(supabase, id, "sin_clave");
+  const permiso = reservado ?? (await reservar(supabase));
+  if (permiso !== "si") return dejarSinEjercicios(supabase, id, permiso);
   after(async () => {
     try {
-      const { letra, tinta, ajustes } = base;
-      const contenido = { ...(await generarContenido(encargo, base)), letra, tinta, ajustes };
+      const { letra, tinta, ajustes, origen } = base;
+      const modelo = origen ? await buscarModelo(supabase, id, origen) : undefined;
+      const contenido = { ...(await generarContenido(encargo, base, modelo)), letra, tinta, ajustes, origen };
       const { error } = await supabase
         .from("fichas")
         .update({ contenido, estado: "lista", motivo: null })

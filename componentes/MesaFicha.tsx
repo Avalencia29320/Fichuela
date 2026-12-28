@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { guardarContenido } from "@/app/app/acciones";
 import type { Contenido } from "@/lib/fichas/esquema";
-import type { Curso } from "@/lib/fichas/opciones";
+import { VERSIONES, type Curso, type Nivel } from "@/lib/fichas/opciones";
 import { Editor } from "./Editor";
 import { Hoja } from "./Hoja";
 import { useOtroEjercicio } from "./otroEjercicio";
@@ -19,7 +19,7 @@ const MENSAJES: Record<Guardado, string> = {
 };
 
 /** Editor a un lado y hoja al otro. Guarda solo, de uno en uno y siempre lo último. */
-export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, abajo }: { id: string; curso: Curso; comprension: boolean; inicial: Contenido; falloPdf: boolean; arriba: ReactNode; abajo: ReactNode }) {
+export function MesaFicha({ id, curso, comprension, marca, juntas, inicial, falloPdf, arriba, abajo }: { id: string; curso: Curso; comprension: boolean; marca?: Nivel; juntas: number; inicial: Contenido; falloPdf: boolean; arriba: ReactNode; abajo: ReactNode }) {
   const [contenido, setContenido] = useState(inicial);
   const [guardado, setGuardado] = useState<Guardado>("quieto");
   const [pdf, setPdf] = useState<"quieto" | "preparando" | "fallo">(falloPdf ? "fallo" : "quieto");
@@ -66,16 +66,19 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
     return !pendiente.current;
   }
 
-  async function descargar() {
+  /** `todas`: un solo PDF con todas las versiones de la ficha. */
+  async function descargar(todas = false) {
     setPdf("preparando");
     if (!(await guardarYa())) return setPdf("fallo");
     // Se pide sin salir de la ficha: si algo falla, el maestro ve el aviso aquí y no una página de error.
     try {
-      const respuesta = await fetch(`/app/ficha/${id}/pdf`);
+      const respuesta = await fetch(`/app/ficha/${id}/pdf${todas ? "?todas=1" : ""}`);
       if (!respuesta.ok || respuesta.headers.get("Content-Type") !== "application/pdf") throw new Error(`PDF: ${respuesta.status}`);
       const enlace = document.createElement("a");
       enlace.href = URL.createObjectURL(await respuesta.blob());
-      enlace.download = `${contenido.titulo.replace(/[\\/:*?"<>|]/g, " ").trim() || "ficha"}.pdf`;
+      // El nivel no sale en el nombre, que puede verse en una pantalla compartida: solo la forma del pie.
+      const cual = todas ? " (todas)" : marca ? ` (${VERSIONES[marca].forma})` : "";
+      enlace.download = `${contenido.titulo.replace(/[\\/:*?"<>|]/g, " ").trim() || "ficha"}${cual}.pdf`;
       document.body.append(enlace);
       enlace.click();
       enlace.remove();
@@ -114,9 +117,14 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
       </div>
       <div className="papel">
         <div className="botones no-imprimir">
-          <button type="button" className="boton fuerte" onClick={descargar} disabled={pdf === "preparando"}>
+          <button type="button" className="boton fuerte" onClick={() => descargar()} disabled={pdf === "preparando"}>
             {pdf === "preparando" ? "Preparando el PDF…" : "Descargar PDF"}
           </button>
+          {juntas > 1 && (
+            <button type="button" className="boton" onClick={() => descargar(true)} disabled={pdf === "preparando"}>
+              Descargar las {juntas === 3 ? "tres" : "dos"} juntas
+            </button>
+          )}
           <button type="button" className="boton" onClick={() => window.print()}>
             Imprimir
           </button>
@@ -141,7 +149,7 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
           </p>
         </div>
         <div className="visor" id="hoja">
-          <Hoja contenido={contenido} curso={curso} />
+          <Hoja contenido={contenido} curso={curso} marca={marca} />
         </div>
       </div>
     </div>

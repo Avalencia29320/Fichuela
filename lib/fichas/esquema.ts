@@ -63,6 +63,7 @@ export const esquemaContenido = z.object({
   letra: z.enum(LISTA_LETRAS).default("escolar"), // las fichas antiguas no la traen
   tinta: z.enum(["color", "negra"]).default("color"), // «negra»: solo línea, para fotocopiar
   ajustes: z.array(z.enum(LISTA_AJUSTES)).max(LISTA_AJUSTES.length).default([]),
+  origen: z.union([z.literal(""), z.uuid()]).default(""), // la ficha de la que es otro nivel
   ejercicios: z.array(esquemaEjercicio).max(10),
 });
 
@@ -91,7 +92,7 @@ export function dependientes(ejercicios: Ejercicio[], lectura: Ejercicio, compre
 }
 
 /** La ficha antes de tener ejercicios. */
-export const enBlanco = (tema: string, letra: Letra = "escolar", ajustes: Ajuste[] = []): Contenido => ({ titulo: tema.slice(0, 60), subtitulo: "", dibujo: "colegio", letra, tinta: "color", ajustes, ejercicios: [] });
+export const enBlanco = (tema: string, letra: Letra = "escolar", ajustes: Ajuste[] = []): Contenido => ({ titulo: tema.slice(0, 60), subtitulo: "", dibujo: "colegio", letra, tinta: "color", ajustes, origen: "", ejercicios: [] });
 
 /** El hueco de una frase de «completar». */
 export const HUECO = "___";

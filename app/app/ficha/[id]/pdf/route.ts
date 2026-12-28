@@ -17,8 +17,10 @@ export async function GET(peticion: Request, { params }: { params: Promise<{ id:
   if (!ficha) return new Response("No existe", { status: 404 });
   if (ficha.estado === "preparando") return ir(`/app/ficha/${ficha.id}`);
 
+  const todas = new URL(peticion.url).searchParams.has("todas");
+
   try {
-    const pdf = await fichaEnPdf(`${origen}/app/ficha/${ficha.id}`, (await cookies()).getAll());
+    const pdf = await fichaEnPdf(`${origen}/app/ficha/${ficha.id}${todas ? "/niveles" : ""}`, (await cookies()).getAll());
     const nombre = encodeURIComponent(`${ficha.contenido?.titulo || ficha.tema}.pdf`).replace(/['()*]/g, "");
     return new Response(new Uint8Array(pdf), {
       headers: {

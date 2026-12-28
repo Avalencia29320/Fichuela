@@ -187,6 +187,59 @@ Deja iguales el título, el subtítulo, el dibujo, los personajes, y los ejercic
 ${pedirAjustes(base.ajustes)}`;
 }
 
+/** La ficha de la que sale otro nivel. */
+export type Modelo = { nivel: Nivel; contenido: Contenido };
+
+const POR_VERSION: Record<Nivel, string> = {
+  sencillo: `Es la versión de refuerzo, para quien todavía va despacio. Trabaja el mismo contenido con más apoyo:
+- Lectura: un tercio más corta, con frases breves de una sola idea y palabras de uso diario. Cada respuesta está escrita tal cual en el texto.
+- verdadero y ordenar: hechos claros y muy distintos entre sí.
+- elegir: ejemplos muy conocidos; las incorrectas se descartan enseguida.
+- completar, unir y definiciones: frases cortas con una pista clara y palabras frecuentes.
+- clasificar: los ejemplos más típicos de cada grupo.
+- Dictado: un tercio más corto, con palabras frecuentes.`,
+  normal: `Es la versión normal: la dificultad media del curso, con las medidas que tienes arriba.`,
+  avanzado: `Es la versión de ampliación, para quien ya domina lo normal del curso. Trabaja el mismo contenido con más profundidad, sin adelantar temas de cursos siguientes:
+- Lectura: una cuarta parte más larga, con vocabulario más rico y alguna frase compuesta. Al menos una pregunta pide deducir o explicar un porqué a partir de pistas del texto.
+- verdadero y ordenar: hay que relacionar dos datos o fijarse en la causa, sin detalles tramposos.
+- elegir: ejemplos menos evidentes e incorrectas que se parecen a la correcta, aunque solo una vale.
+- completar, unir y definiciones: hay que entender la frase entera, con palabras menos frecuentes pero propias de la edad.
+- clasificar: ejemplos que obligan a pensar, sin que ninguno sea dudoso.
+- Dictado: una cuarta parte más largo, con más dificultades de ortografía ya vistas en el curso.`,
+};
+
+function nivelar(e: Encargo, { nivel, contenido }: Modelo) {
+  const { titulo, subtitulo, dibujo, ajustes } = contenido;
+  const ejercicios = contenido.ejercicios.filter((uno) => !estaVacio(uno));
+  return `Haz otro nivel de esta ficha. En la clase se reparten a la vez varios niveles y los niños no deben notar cuál tiene cada uno.
+
+Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
+Medidas normales del curso, como referencia: ${POR_CURSO[e.curso]}
+${e.tipos.includes(COMPRENSION) ? `Es de comprensión lectora: ${COMPRENSION_POR_CURSO[e.curso]}\n` : ""}${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}\n` : ""}
+La ficha que ya tiene el maestro, de nivel «${NIVELES[nivel]}»: ${JSON.stringify({ titulo, subtitulo, dibujo, ejercicios })}
+
+${POR_VERSION[e.nivel]}
+
+Se mantiene, para que parezcan la misma ficha: título, subtítulo, dibujo, personajes, lugar, lo que se cuenta en la lectura, los ejercicios con su tipo y su orden, los enunciados y la cantidad de elementos de cada ejercicio.
+Cambian los textos, las frases, las palabras y las respuestas. La diferencia de dificultad tiene que notarse al comparar cada ejercicio con el de la otra ficha: no copies frases tal cual.
+Cada respuesta sale de los textos de esta versión, no de los de la otra. Ningún texto habla de niveles, refuerzo, ampliación, dificultad ni de otra ficha.
+${pedirAjustes(ajustes)}`;
+}
+
+/** Los ejercicios nuevos en el orden de los del modelo. Si falta alguno, no vale: las versiones serían distintas. */
+function comoEl(modelo: Contenido, nuevo: Contenido): Contenido {
+  const quedan = [...nuevo.ejercicios];
+  const ejercicios = modelo.ejercicios
+    .filter((uno) => !estaVacio(uno))
+    .map(({ tipo }) => {
+      const i = quedan.findIndex((otro) => otro.tipo === tipo);
+      if (i < 0) throw new Error(`Falta el ejercicio de tipo ${tipo}`);
+      return quedan.splice(i, 1)[0];
+    });
+  const { titulo, subtitulo, dibujo } = modelo;
+  return { ...nuevo, titulo, subtitulo, dibujo, ejercicios };
+}
+
 const tiposDe = (e: Encargo) => (e.tipos.includes(COMPRENSION) ? TIPOS_COMPRENSION : LISTA_TIPOS.filter((tipo) => e.tipos.includes(tipo)));
 
 function peticion(e: Encargo, ajustes: Ajuste[]) {
@@ -201,8 +254,12 @@ Ejercicios, uno de cada tipo y en este orden: ${tipos.map((tipo) => `${tipo} (${
 ${e.tipos.includes(COMPRENSION) ? `${pedirComprension(e.curso, e.asignatura)}\n` : ""}${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}` : ""}${pedirAjustes(ajustes)}`;
 }
 
-/** Pide los ejercicios a la IA. Lanza un error si no llega una ficha utilizable. */
-export async function generarContenido(encargo: Encargo, base: Contenido): Promise<Contenido> {
+/** Pide los ejercicios a la IA. Con `modelo`, hace otro nivel de esa ficha. Lanza un error si no llega una ficha utilizable. */
+export async function generarContenido(encargo: Encargo, base: Contenido, modelo?: Modelo): Promise<Contenido> {
+  if (modelo) {
+    const tipos = LISTA_TIPOS.filter((tipo) => modelo.contenido.ejercicios.some((e) => e.tipo === tipo && !estaVacio(e)));
+    return comoEl(modelo.contenido, revisar(await preguntar(nivelar(encargo, modelo), respuestaIA(tipos), LIMITE_MS)));
+  }
   const yaHecha = base.ejercicios.length > 0 && base.ajustes.some((ajuste) => ajuste in POR_AJUSTE);
   const tipos = yaHecha ? LISTA_TIPOS.filter((tipo) => base.ejercicios.some((e) => e.tipo === tipo)) : tiposDe(encargo);
   return revisar(await preguntar(yaHecha ? adaptacion(encargo, base) : peticion(encargo, base.ajustes), respuestaIA(tipos), LIMITE_MS));

@@ -108,6 +108,13 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .fichas .tema { font-weight: 700; font-size: 1.2rem; }
 .fichas .botones { display: flex; flex-wrap: wrap; gap: .6rem; flex: none; }
 
+.fichas li.sigue { border-top: 0; padding-top: 0; }
+.marca-nivel { display: inline-block; width: .8em; height: .8em; vertical-align: -.04em; }
+.versiones { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0; }
+.versiones a { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: .2rem .9rem; background: #fff; border: 2px solid var(--tinta); border-radius: .7rem; text-decoration: none; }
+.versiones [aria-current] { background: var(--tinta); color: #fff; font-weight: 700; }
+.todas { display: grid; gap: 1rem; padding: 1.5rem var(--margen); }
+
 /* El dictado, para verlo desde el fondo de la clase */
 .dictado { min-height: calc(100dvh - 5rem); display: grid; grid-template-rows: auto 1fr auto; gap: 1.5rem; padding: 1.25rem var(--margen) 2rem; background: var(--agua); overflow: auto; }
 .dictado .barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem 1.5rem; }
@@ -201,6 +208,7 @@ fieldset.campos:disabled { opacity: .55; }
 .hojas { display: grid; gap: 1rem; justify-items: center; }
 .hoja { width: 210mm; height: 297mm; padding: 9mm 13mm 8mm; background: #fff; border: 1px solid var(--tinta); overflow: hidden; display: flex; flex-direction: column; }
 .hoja footer { margin-top: auto; display: flex; justify-content: space-between; font: var(--gruesa) 8.5pt/1.5 var(--fuente); }
+.hoja footer .marca-nivel { width: 2.6mm; height: 2.6mm; margin-right: 1.6mm; }
 .escolar { font-family: var(--fuente), cursive; font-weight: var(--fina); line-height: var(--interlinea); font-size: var(--letra); font-variant-ligatures: contextual; color: var(--tinta); }
 .medidor { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
 .medidor > div { width: 184mm; }
@@ -283,10 +291,11 @@ fieldset.campos:disabled { opacity: .55; }
 @media print {
   body { background: #fff; min-height: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .no-imprimir, .cabecera { display: none !important; }
-  .mesa, .papel, .visor, .hojas { display: block !important; position: static !important; padding: 0 !important; margin: 0; max-height: none !important; overflow: visible !important; background: #fff; }
+  .mesa, .todas, .papel, .visor, .hojas { display: block !important; position: static !important; padding: 0 !important; margin: 0; max-height: none !important; overflow: visible !important; background: #fff; }
   .hoja { zoom: 1 !important; border: 0; break-after: page; }
   .hoja:last-child { break-after: auto; }
   .hoja.maestro { height: 296mm; }
+  .todas > div + div { break-before: page; }
 }
 
 /* iPhone y iPad no hacen caso de @page: ponen sus propios márgenes y reducen la hoja al 94 %.
