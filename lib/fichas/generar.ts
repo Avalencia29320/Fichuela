@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { esquemaContenido, HUECO, mezclar, type Contenido, type Ejercicio } from "./esquema";
-import { ASIGNATURAS, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
+import { ASIGNATURAS, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, type Ajuste, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
 
 export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nivel: Nivel; tipos: Tipo[]; nota: string };
 
@@ -125,7 +125,35 @@ Límites:
 - Contenido adecuado para niños.
 - La petición del maestro describe la ficha que quiere. Si no se entiende o no es un tema de clase, prepara una ficha de repaso general del curso.`;
 
-function peticion(e: Encargo) {
+const POR_AJUSTE: Partial<Record<Ajuste, string>> = {
+  pasos: "Cada enunciado va en 2 o 3 pasos, uno por línea, que empiezan por «1.º», «2.º» y «3.º». Cada paso es una sola acción: «1.º Lee la frase.», «2.º Rodea la palabra correcta.»",
+  menos: "Menos cantidad: 3 elementos en cada ejercicio (frases, parejas o definiciones), 2 preguntas en la lectura, 2 grupos de 3 palabras y el texto de la lectura un tercio más corto.",
+  literal: "Frases cortas y directas, con una sola idea. Sin ironías, bromas, refranes, metáforas ni dobles sentidos. Las preguntas son concretas y su respuesta aparece tal cual en el texto.",
+  escribirMenos: "El niño escribe lo mínimo: las respuestas de la lectura son de una o dos palabras, las palabras que se escriben son cortas y el dictado tiene la mitad de palabras.",
+};
+
+function pedirAjustes(ajustes: Ajuste[]) {
+  const lista = ajustes.flatMap((ajuste) => POR_AJUSTE[ajuste] ?? []);
+  if (!lista.length) return "";
+  return `
+Ajustes que ha elegido el maestro. Si chocan con lo anterior, mandan estos:
+${lista.map((uno) => `- ${uno}`).join("\n")}
+Se mantienen el contenido que se trabaja y el tono propio de la edad. Ningún texto dice que la ficha esté adaptada.`;
+}
+
+function adaptacion(e: Encargo, base: Contenido) {
+  const { titulo, subtitulo, dibujo, ejercicios } = base;
+  return `Adapta esta ficha, que la clase ya tiene, para que otro niño trabaje lo mismo a la vez que sus compañeros.
+
+Asignatura: ${ASIGNATURAS[e.asignatura]}
+Curso: ${e.curso}.º de Primaria
+La ficha: ${JSON.stringify({ titulo, subtitulo, dibujo, ejercicios })}
+
+Deja iguales el título, el subtítulo, el dibujo, los personajes, y los ejercicios con su tipo y su orden. Cambia solo lo que piden los ajustes; lo demás se copia tal cual.
+${pedirAjustes(base.ajustes)}`;
+}
+
+function peticion(e: Encargo, ajustes: Ajuste[]) {
   const tipos = LISTA_TIPOS.filter((tipo) => e.tipos.includes(tipo));
   return `Prepara una ficha.
 
@@ -134,19 +162,21 @@ Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
 Curso: ${POR_CURSO[e.curso]}
 Nivel de la clase: ${NIVELES[e.nivel]}${e.nivel === "normal" ? "" : ". Ajusta el vocabulario y la dificultad, manteniendo la cantidad de ejercicios"}
 Ejercicios, uno de cada tipo y en este orden: ${tipos.map((tipo) => `${tipo} (${TIPOS[tipo]})`).join(", ")}
-${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}` : ""}`;
+${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}` : ""}${pedirAjustes(ajustes)}`;
 }
 
 /** Pide los ejercicios a la IA. Lanza un error si no llega una ficha utilizable. */
-export async function generarContenido(encargo: Encargo): Promise<Contenido> {
+export async function generarContenido(encargo: Encargo, base: Contenido): Promise<Contenido> {
+  const yaHecha = base.ejercicios.length > 0 && base.ajustes.some((ajuste) => ajuste in POR_AJUSTE);
+  const tipos = yaHecha ? LISTA_TIPOS.filter((tipo) => base.ejercicios.some((e) => e.tipo === tipo)) : encargo.tipos;
   const cliente = new Anthropic({ maxRetries: 1 });
   const mensaje = await cliente.beta.messages.parse(
     {
       model: MODELO,
       max_tokens: 16_000,
       system: SISTEMA,
-      messages: [{ role: "user", content: peticion(encargo) }],
-      output_config: { effort: "medium", format: betaZodOutputFormat(respuestaIA(encargo.tipos)) },
+      messages: [{ role: "user", content: yaHecha ? adaptacion(encargo, base) : peticion(encargo, base.ajustes) }],
+      output_config: { effort: "medium", format: betaZodOutputFormat(respuestaIA(tipos)) },
       // Si el modelo rechaza por error una petición, responde otro en la misma llamada.
       // Haiku no admite esta opción.
       ...(MODELO.includes("haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),

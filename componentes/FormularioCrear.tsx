@@ -1,16 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { crearFicha } from "@/app/app/acciones";
-import { ASIGNATURAS, CURSOS, NIVELES, TIPOS, TIPOS_INICIALES, type Letra, type Tipo } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, CURSOS, NIVELES, TIPOS, TIPOS_INICIALES, type Ajuste, type Letra, type Tipo } from "@/lib/fichas/opciones";
+import { Ajustes } from "./Ajustes";
 import { Enviar } from "./Enviar";
 import { OpcionesLetra } from "./OpcionesLetra";
 
 /** `letra` es la de la última ficha: cada maestro suele usar siempre la misma. */
 export function FormularioCrear({ letra }: { letra: Letra }) {
   const [estado, accion] = useActionState(crearFicha, null);
+  const [ajustes, setAjustes] = useState<Ajuste[]>([]);
   return (
-    <form className="crear" action={accion}>
+    <form className="crear" action={accion} onReset={() => setAjustes([])}>
       <div className="principal">
         <label htmlFor="tema">¿De qué quieres la ficha?</label>
         <input id="tema" name="tema" type="text" required maxLength={200} autoComplete="off" placeholder="Por ejemplo: antónimos con piratas" defaultValue={estado?.tema} data-testid="core-input" />
@@ -77,6 +79,10 @@ export function FormularioCrear({ letra }: { letra: Letra }) {
                 </label>
               ))}
             </div>
+          </fieldset>
+          <fieldset>
+            <legend>Necesidades especiales</legend>
+            <Ajustes marcados={ajustes} alCambiar={setAjustes} />
           </fieldset>
           <div>
             <label htmlFor="nota">Algo más sobre tu clase</label>

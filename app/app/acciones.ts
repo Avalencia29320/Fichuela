@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { enBlanco, esquemaContenido, type Contenido } from "@/lib/fichas/esquema";
 import { generarContenido, hayClaveIA, type Encargo } from "@/lib/fichas/generar";
-import { ASIGNATURAS, ESPERA_MAXIMA_MS, LETRAS, LISTA_TIPOS, NIVELES, TIPOS_INICIALES, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, AJUSTES, ESPERA_MAXIMA_MS, LETRAS, LISTA_AJUSTES, LISTA_TIPOS, NIVELES, TIPOS_INICIALES, type Ajuste, type Asignatura, type Curso, type Letra, type Nivel } from "@/lib/fichas/opciones";
 import { crearCliente, idUsuario } from "@/lib/supabase/servidor";
 
 type Cliente = Awaited<ReturnType<typeof crearCliente>>;
@@ -33,16 +33,47 @@ export async function crearFicha(_: EstadoCrear, datos: FormData): Promise<Estad
   const elegida = String(datos.get("letra"));
   const letra = (elegida in LETRAS ? elegida : "escolar") as Letra;
 
+  const contenido = enBlanco(tema, letra, leerAjustes(datos));
+
   const supabase = await crearCliente();
-  const { data, error } = await supabase.from("fichas").insert({ ...encargo, contenido: enBlanco(tema, letra) }).select("id").single<{ id: string }>();
+  const { data, error } = await supabase.from("fichas").insert({ ...encargo, contenido }).select("id").single<{ id: string }>();
   if (error) {
     console.error("No se ha guardado la ficha:", error.message);
     return { error: "No hemos podido guardar la ficha. Prueba otra vez.", tema };
   }
-  await prepararEjercicios(supabase, data.id, encargo, letra);
+  await prepararEjercicios(supabase, data.id, encargo, contenido);
   revalidatePath("/app");
   return null;
 }
+
+const leerAjustes = (datos: FormData): Ajuste[] => LISTA_AJUSTES.filter((ajuste) => datos.getAll("ajustes").includes(ajuste));
+
+/** Hace otra ficha a partir de una ya hecha. La original no se toca. */
+export async function crearAdaptada(id: string, _: string | null, datos: FormData): Promise<string | null> {
+  const ajustes = leerAjustes(datos);
+  if (!ajustes.length) return "Elige una necesidad o marca algún ajuste.";
+  const supabase = await crearCliente();
+  const { data: fila } = await supabase.from("fichas").select(COLUMNAS_ENCARGO).eq("id", id).maybeSingle<FilaEncargo>();
+  const original = esquemaContenido.safeParse(fila?.contenido).data;
+  if (!fila || !original?.ejercicios.length) return "Esta ficha todavía no tiene ejercicios.";
+
+  const { contenido: _original, ...encargo } = fila;
+  const contenido: Contenido = { ...original, ajustes };
+  const conIA = ajustes.some((ajuste) => AJUSTES[ajuste].ia);
+  const tema = `${encargo.tema.replace(/ \(adaptada\)$/, "").slice(0, 185)} (adaptada)`;
+  const { data, error } = await supabase
+    .from("fichas")
+    .insert({ ...encargo, tema, contenido, estado: conIA ? "preparando" : "lista" })
+    .select("id")
+    .single<{ id: string }>();
+  if (error) return "No hemos podido guardar la ficha. Prueba otra vez.";
+  if (conIA) await prepararEjercicios(supabase, data.id, encargo, contenido);
+  revalidatePath("/app");
+  redirect(`/app/ficha/${data.id}`);
+}
+
+const COLUMNAS_ENCARGO = "tema, curso, asignatura, nivel, tipos, nota, contenido";
+type FilaEncargo = Encargo & { contenido: unknown };
 
 /** «Probar otra vez» en una ficha que se quedó sin ejercicios. */
 export async function reintentar(id: string) {
@@ -53,20 +84,25 @@ export async function reintentar(id: string) {
     .update({ estado: "preparando", motivo: null, preparando_desde: new Date().toISOString() })
     .eq("id", id)
     .or(`estado.eq.sin_ejercicios,and(estado.eq.preparando,preparando_desde.lt.${caducada})`)
-    .select("tema, curso, asignatura, nivel, tipos, nota, letra:contenido->>letra")
-    .maybeSingle<Encargo & { letra: Letra | null }>();
-  if (data) await prepararEjercicios(supabase, id, data, data.letra ?? "escolar");
+    .select(COLUMNAS_ENCARGO)
+    .maybeSingle<FilaEncargo>();
+  if (data) {
+    const { contenido, ...encargo } = data;
+    await prepararEjercicios(supabase, id, encargo, esquemaContenido.safeParse(contenido).data ?? enBlanco(encargo.tema));
+  }
   revalidatePath("/app", "layout");
 }
 
-async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encargo, letra: Letra) {
+/** `base` trae la letra y los ajustes elegidos y, si se adapta una ficha ya hecha, sus ejercicios. */
+async function prepararEjercicios(supabase: Cliente, id: string, encargo: Encargo, base: Contenido) {
   if (!hayClaveIA()) return dejarSinEjercicios(supabase, id, "sin_clave");
   const { data: permitido, error } = await supabase.rpc("reservar_uso_ia");
   if (error) return dejarSinEjercicios(supabase, id, "ia");
   if (!permitido) return dejarSinEjercicios(supabase, id, "limite");
   after(async () => {
     try {
-      const contenido = { ...(await generarContenido(encargo)), letra };
+      const { letra, ajustes } = base;
+      const contenido = { ...(await generarContenido(encargo, base)), letra, ajustes };
       const { error } = await supabase
         .from("fichas")
         .update({ contenido, estado: "lista", motivo: null })

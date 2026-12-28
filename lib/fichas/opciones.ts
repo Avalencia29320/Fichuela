@@ -53,6 +53,32 @@ export type Letra = keyof typeof LETRAS;
 export const LISTA_LETRAS = Object.keys(LETRAS) as [Letra, ...Letra[]];
 
 /**
+ * Adaptaciones de una ficha. Las de `ia` cambian los textos; las demás, solo la maquetación.
+ * Salen de guías de educación y asociaciones: ver README.
+ */
+export const AJUSTES = {
+  pasos: { nombre: "Instrucciones paso a paso", ia: true },
+  destacar: { nombre: "Destacar qué hay que hacer", ia: false },
+  menos: { nombre: "Menos ejercicios por hoja", ia: true },
+  ejemplo: { nombre: "Primera respuesta de ejemplo", ia: false },
+  literal: { nombre: "Frases cortas, sin dobles sentidos", ia: true },
+  escribirMenos: { nombre: "Escribir menos", ia: true },
+  espacio: { nombre: "Más espacio y pauta más grande", ia: false },
+  grande: { nombre: "Letra más grande", ia: false },
+  limpia: { nombre: "Hoja sin dibujos", ia: false },
+} as const;
+export type Ajuste = keyof typeof AJUSTES;
+export const LISTA_AJUSTES = Object.keys(AJUSTES) as [Ajuste, ...Ajuste[]];
+
+/** Elegir una necesidad solo marca sus ajustes. No se guarda ni sale en la ficha. */
+export const NECESIDADES: Record<string, Ajuste[]> = {
+  TEA: ["pasos", "menos", "ejemplo", "literal", "limpia"],
+  "TDA y TDAH": ["pasos", "destacar", "menos"],
+  Disgrafía: ["escribirMenos", "espacio"],
+  Discalculia: ["pasos", "destacar", "menos"],
+};
+
+/**
  * Medidas por curso. `pauta` son los milímetros entre las dos líneas y `letra` el tamaño
  * del texto impreso en puntos. La de 2.º la vio una maestra; 1.º y 3.º están por confirmar en papel.
  */

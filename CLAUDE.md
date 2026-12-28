@@ -54,6 +54,7 @@ El contrato de arriba manda sobre todo lo demás. La persona dueña del proyecto
 - `lib/fichas/pdf.ts` y `app/app/ficha/[id]/pdf/route.ts`: «Descargar PDF». Un Chromium en el servidor abre la ficha con la sesión de su autor y la imprime, así que la hoja se maqueta en un solo sitio: `componentes/Hoja.tsx`. En Vercel usa `@sparticuz/chromium`; en local, Chrome.
 - `componentes/Hoja.tsx`: maqueta la ficha en páginas A4. `componentes/Editor.tsx`: cambia los textos.
 - `lib/fichas/opciones.ts`: cursos, asignaturas y medidas de la pauta (la de 2.º la vio una maestra; las de 1.º y 3.º están por confirmar).
+- Adaptaciones: `AJUSTES` y `NECESIDADES` en `lib/fichas/opciones.ts`. La necesidad elegida nunca se guarda ni sale en la hoja, el PDF o el nombre del archivo. Los ajustes van dentro de `contenido`, sin cambiar las tablas.
 - `app/api/latido/route.ts` y `vercel.json`: consulta programada para que Supabase no pause el proyecto.
 - `herramientas/dibujos.py`: genera los cinco dibujos de `public/dibujos`.
 

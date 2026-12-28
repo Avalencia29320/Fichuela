@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { ejercicioVacio, itemElegir, HUECO, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
 import { DIBUJOS, LISTA_TIPOS, TIPOS, type Dibujo, type Letra } from "@/lib/fichas/opciones";
+import { Ajustes } from "./Ajustes";
 import { OpcionesLetra } from "./OpcionesLetra";
 
 type Cambio<T> = (nuevo: T) => void;
@@ -22,6 +23,12 @@ export function Editor({ contenido, alCambiar }: { contenido: Contenido; alCambi
           <OpcionesLetra />
         </select>
       </label>
+      <details>
+        <summary>Formato de la hoja</summary>
+        <div className="campos">
+          <Ajustes soloHoja marcados={contenido.ajustes} alCambiar={(ajustes) => alCambiar({ ...contenido, ajustes })} />
+        </div>
+      </details>
       <details open={ejercicios.length === 0}>
         <summary>Título y dibujo</summary>
         <div className="campos">
@@ -46,7 +53,7 @@ export function Editor({ contenido, alCambiar }: { contenido: Contenido; alCambi
             Ejercicio {i + 1}: {TIPOS[ejercicio.tipo].toLowerCase()}
           </summary>
           <div className="campos">
-            <Campo rotulo="Enunciado" valor={ejercicio.enunciado} alCambiar={(enunciado) => poner(cambiar(ejercicios, i, { ...ejercicio, enunciado }))} />
+            <Campo rotulo="Enunciado" valor={ejercicio.enunciado} alto={ejercicio.enunciado.includes("\n")} alCambiar={(enunciado) => poner(cambiar(ejercicios, i, { ...ejercicio, enunciado }))} />
             <Campos ejercicio={ejercicio} alCambiar={(nuevo) => poner(cambiar(ejercicios, i, nuevo))} />
             <button type="button" className="boton menor" onClick={() => poner(sin(ejercicios, i))}>
               Quitar este ejercicio

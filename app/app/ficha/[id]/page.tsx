@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { borrarFicha, reintentar } from "@/app/app/acciones";
+import { borrarFicha, crearAdaptada, reintentar } from "@/app/app/acciones";
+import { Adaptar } from "@/componentes/Adaptar";
 import { BorrarFicha } from "@/componentes/BorrarFicha";
 import { Enviar } from "@/componentes/Enviar";
 import { MesaFicha } from "@/componentes/MesaFicha";
@@ -60,7 +61,9 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
                   ? "Has llegado al límite de fichas con IA de hoy. Puedes escribir los ejercicios a mano o pedirlos mañana."
                   : ficha.motivo === "sin_clave"
                     ? "Tu ficha está guardada. Elige abajo un tipo de ejercicio y escríbelo; la hoja se maqueta sola."
-                    : "La IA no ha respondido, pero tu ficha está guardada. Prueba otra vez o escribe los ejercicios a mano."}
+                    : ficha.contenido?.ejercicios.length
+                      ? "La IA no ha respondido. Tienes los textos de la ficha original con el formato nuevo. Prueba otra vez o cámbialos a mano."
+                      : "La IA no ha respondido, pero tu ficha está guardada. Prueba otra vez o escribe los ejercicios a mano."}
               </p>
               {ficha.motivo !== "sin_clave" && (
                 <form action={reintentar.bind(null, ficha.id)}>
@@ -71,7 +74,12 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
           )}
         </>
       }
-      abajo={<BorrarFicha accion={borrarFicha.bind(null, ficha.id)} />}
+      abajo={
+        <>
+          {Boolean(ficha.contenido?.ejercicios.length) && <Adaptar accion={crearAdaptada.bind(null, ficha.id)} />}
+          <BorrarFicha accion={borrarFicha.bind(null, ficha.id)} />
+        </>
+      }
     />
   );
 }

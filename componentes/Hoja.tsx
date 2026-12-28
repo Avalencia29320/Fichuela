@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { HUECO, mezclar, ordenDerecha, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
-import { LETRAS, MEDIDAS, type Curso, type Letra } from "@/lib/fichas/opciones";
+import { LETRAS, MEDIDAS, type Ajuste, type Curso } from "@/lib/fichas/opciones";
 
 const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
@@ -12,7 +12,23 @@ const AIRE_EXTRA = 8; // mm que se pueden añadir para llenar la página
 const RESPUESTA_CORTA = 32; // letras que caben de sobra en un renglón
 
 type Bloque = { clave: string; nodo: ReactNode; inicio: boolean };
-type Medida = (typeof MEDIDAS)[Curso];
+type Medida = (typeof MEDIDAS)[Curso] & { ancho: number; talla: number; ajustes: Ajuste[] };
+
+/** Las medidas del curso con la letra y los ajustes de la ficha. */
+function medir({ letra, ajustes }: Contenido, curso: Curso): Medida {
+  const base = MEDIDAS[curso];
+  const texto = ajustes.includes("grande") ? 1.2 : 1;
+  const hueco = ajustes.includes("espacio") ? 1.25 : 1;
+  return {
+    pauta: base.pauta * hueco,
+    letra: base.letra * texto,
+    letrasPorRenglon: base.letrasPorRenglon / hueco,
+    renglones: ajustes.includes("escribirMenos") ? 1 : base.renglones,
+    ancho: LETRAS[letra].ancho * texto,
+    talla: LETRAS[letra].talla,
+    ajustes,
+  };
+}
 type Pagina = { indices: number[]; aire: number };
 
 /**
@@ -20,11 +36,16 @@ type Pagina = { indices: number[]; aire: number };
  * En 3.º se mide también con los renglones algo más juntos, y se usa así solo si ahorra una cara.
  */
 export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso }) {
-  const medida = MEDIDAS[curso];
+  const medida = medir(contenido, curso);
+  const con = (ajuste: Ajuste) => contenido.ajustes.includes(ajuste);
+  // Juntar renglones solo tiene sentido si nadie ha pedido más aire.
+  const compactable = curso === 3 && !con("espacio") && !con("grande") && !con("menos");
+  const porHoja = con("menos") ? 2 : Infinity;
+  const clase = `escolar${con("espacio") ? " holgada" : ""}`;
   const bloques: Bloque[] = [
     { clave: "cabecera", nodo: <Encabezado contenido={contenido} />, inicio: false },
     ...contenido.ejercicios.flatMap((ejercicio, i) =>
-      trocear(ejercicio, i + 1, medida, contenido.letra).map((nodo, j) => ({ clave: `${i}-${j}`, nodo, inicio: j === 0 })),
+      trocear(ejercicio, i + 1, medida).map((nodo, j) => ({ clave: `${i}-${j}`, nodo, inicio: j === 0 })),
     ),
   ];
   const conMaestro = contenido.ejercicios.length > 0;
@@ -40,13 +61,13 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
     const [normal, junta] = Array.from(medidor.current.children, ({ children: cajas }, i) => {
       const altos = Array.from(cajas, (caja) => caja.getBoundingClientRect().height / MM);
       const inicios = Array.from(cajas, (caja) => caja.hasAttribute("data-inicio"));
-      return paginar(altos, inicios, i ? AIRE_COMPACTO : AIRE);
+      return paginar(altos, inicios, i ? AIRE_COMPACTO : AIRE, porHoja);
     });
     const ahorra = Boolean(junta) && junta.length < normal.length;
     const nuevas = ahorra ? junta : normal;
     setCompacta(ahorra);
     setPaginas((antes) => (JSON.stringify(antes) === JSON.stringify(nuevas) ? antes : nuevas));
-  }, []);
+  }, [porHoja]);
 
   useLayoutEffect(repartir, [contenido, curso, repartir]);
   useEffect(() => {
@@ -66,20 +87,20 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
     return () => vigia.disconnect();
   }, []);
 
-  const { familia, talla, ancho, fina, gruesa, interlinea } = LETRAS[contenido.letra];
+  const { familia, talla, fina, gruesa, interlinea } = LETRAS[contenido.letra];
   const letra = {
     "--letra": `${medida.letra * talla}pt`,
     "--fuente": `"${familia}"`,
     "--fina": fina,
     "--gruesa": gruesa,
     "--interlinea": interlinea,
-    "--ancho": ancho,
+    "--ancho": medida.ancho,
   } as CSSProperties;
   return (
     <div ref={marco}>
       <div className="medidor no-imprimir" aria-hidden inert ref={medidor}>
-        {(curso === 3 ? ["", " compacta"] : [""]).map((version) => (
-          <div className={`escolar${version}`} style={letra} key={version}>
+        {(compactable ? ["", " compacta"] : [""]).map((version) => (
+          <div className={`${clase}${version}`} style={letra} key={version}>
             {bloques.map(({ clave, nodo, inicio }) => (
               <div className="bloque" key={clave} data-inicio={inicio ? "" : undefined}>
                 {nodo}
@@ -90,7 +111,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
       </div>
       <div className="hojas">
         {paginas.map(({ indices, aire }, n) => (
-          <section className={`hoja escolar${compacta ? " compacta" : ""}`} key={n} style={{ ...letra, zoom: escala }} aria-label={`Página ${n + 1}`}>
+          <section className={`hoja ${clase}${compacta ? " compacta" : ""}`} key={n} style={{ ...letra, zoom: escala }} aria-label={`Página ${n + 1}`}>
             {indices.map((i, orden) =>
               bloques[i] ? (
                 <div className="bloque" key={bloques[i].clave} style={bloques[i].inicio && orden ? { marginTop: `${aire}mm` } : undefined}>
@@ -99,7 +120,7 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
               ) : null,
             )}
             <footer>
-              <span>Colorea la moneda de cada ejercicio que termines.</span>
+              <span>{con("limpia") ? "" : "Colorea la moneda de cada ejercicio que termines."}</span>
               <span>{n + 1}</span>
             </footer>
           </section>
@@ -114,15 +135,18 @@ export function Hoja({ contenido, curso }: { contenido: Contenido; curso: Curso 
   );
 }
 
-function paginar(altos: number[], inicios: boolean[], minimo: number): Pagina[] {
+function paginar(altos: number[], inicios: boolean[], minimo: number, porHoja: number): Pagina[] {
   const paginas: { indices: number[]; alto: number; ejercicios: number }[] = [];
+  let enHoja = 0;
   let actual = { indices: [] as number[], alto: 0, ejercicios: 0 };
   const cerrar = () => {
     if (actual.indices.length) paginas.push(actual);
     actual = { indices: [], alto: 0, ejercicios: 0 };
+    enHoja = 0;
   };
   altos.forEach((alto, i) => {
     if (inicios[i]) {
+      if (enHoja >= porHoja) cerrar();
       // Un ejercicio que no cabe entero, pero ocupa menos de media página, pasa completo a la siguiente.
       let entero = alto;
       for (let j = i + 1; j < altos.length && !inicios[j]; j++) entero += altos[j];
@@ -134,6 +158,7 @@ function paginar(altos: number[], inicios: boolean[], minimo: number): Pagina[] 
     actual.indices.push(i);
     actual.alto += alto + (separado ? minimo : 0);
     actual.ejercicios += separado ? 1 : 0;
+    enHoja += inicios[i] ? 1 : 0;
   });
   cerrar();
   return paginas.map(({ indices, alto, ejercicios }) => ({
@@ -144,6 +169,7 @@ function paginar(altos: number[], inicios: boolean[], minimo: number): Pagina[] 
 
 function Encabezado({ contenido }: { contenido: Contenido }) {
   const largo = contenido.titulo.length;
+  const limpia = contenido.ajustes.includes("limpia");
   return (
     <>
       <div className="nombre">
@@ -152,9 +178,9 @@ function Encabezado({ contenido }: { contenido: Contenido }) {
         <span>Fecha:</span>
         <Pauta alto={3.2} arriba={3.7} abajo={1.6} style={{ flex: 1 }} />
       </div>
-      <div className="rotulo-hoja">
+      <div className={`rotulo-hoja${limpia ? " limpia" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/dibujos/${contenido.dibujo}.svg`} alt="" />
+        {!limpia && <img src={`/dibujos/${contenido.dibujo}.svg`} alt="" />}
         <div>
           <strong style={{ fontSize: largo > 45 ? "18pt" : largo > 28 ? "25pt" : undefined }}>{contenido.titulo}</strong>
           <span>{contenido.subtitulo}</span>
@@ -165,13 +191,14 @@ function Encabezado({ contenido }: { contenido: Contenido }) {
 }
 
 /** Dos líneas separadas `alto` mm: la letra pequeña cabe justo entre ellas. El aire de alrededor está en globals.css. */
-function Pauta({ alto, arriba, abajo, style }: { alto: number; arriba?: number; abajo?: number; style?: CSSProperties }) {
+function Pauta({ alto, arriba, abajo, style, children }: { alto: number; arriba?: number; abajo?: number; style?: CSSProperties; children?: ReactNode }) {
   const aire: Record<string, string> = arriba === undefined ? {} : { "--arriba": `${arriba}mm`, "--abajo": `${abajo}mm` };
   const medidas: CSSProperties = { ...style, ...aire, ...({ "--alto": `${alto}mm` } as CSSProperties) };
   return (
     <div className="pauta" style={medidas}>
       <i />
       <i />
+      {children}
     </div>
   );
 }
@@ -180,7 +207,32 @@ function Renglones({ n, alto }: { n: number; alto: number }) {
   return Array.from({ length: n }, (_, i) => <Pauta key={i} alto={alto} />);
 }
 
-function Enunciado({ n, texto }: { n: number; texto: string }) {
+/** Una palabra ya escrita sobre la pauta: la letra pequeña ocupa justo el espacio entre las dos líneas. */
+function Escrito({ texto, medida, hasta }: { texto: string; medida: Medida; hasta: number }) {
+  const cabe = hasta / (texto.length * 0.56 * medida.ancho);
+  return (
+    <svg className="escrito" aria-hidden>
+      <text style={{ fontSize: `${Math.min((medida.pauta / 0.519) * medida.talla, cabe)}mm` }}>{texto}</text>
+    </svg>
+  );
+}
+
+/** Marca la primera palabra de cada paso, que es la acción: «Rodea», «Completa»… */
+function destacar(texto: string) {
+  return texto.split("\n").map((linea, i) => {
+    const [, antes, accion, resto] = /^(\s*(?:\d+\.?º?\)?\s*)?)(\p{L}+)(.*)$/u.exec(linea) ?? [, "", "", linea];
+    return (
+      <Fragment key={i}>
+        {i > 0 && "\n"}
+        {antes}
+        {accion && <mark>{accion}</mark>}
+        {resto}
+      </Fragment>
+    );
+  });
+}
+
+function Enunciado({ n, texto, marcado }: { n: number; texto: string; marcado: boolean }) {
   return (
     <div className="enunciado">
       <svg className="moneda" viewBox="0 0 40 40" aria-hidden>
@@ -190,14 +242,15 @@ function Enunciado({ n, texto }: { n: number; texto: string }) {
           {n}
         </text>
       </svg>
-      <span>{texto}</span>
+      <span>{marcado ? destacar(texto) : texto}</span>
     </div>
   );
 }
 
 /** Convierte un ejercicio en trozos que no se parten. El enunciado va siempre con el primero. */
-function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra): ReactNode[] {
-  const enunciado = <Enunciado n={n} texto={ejercicio.enunciado} />;
+function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
+  const enunciado = <Enunciado n={n} texto={ejercicio.enunciado} marcado={medida.ajustes.includes("destacar")} />;
+  const resuelto = (i: number, total: number) => i === 0 && total > 1 && medida.ajustes.includes("ejemplo");
   const juntar = (primero: ReactNode, resto: ReactNode[] = []) => [
     <Fragment key="inicio">
       {enunciado}
@@ -221,13 +274,13 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
         )),
       );
     case "elegir": {
-      const { ancho } = LETRAS[letra];
+      const { ancho } = medida;
       const ancha = ejercicio.items.some((item) => item.frase.length * ancho > 34 || item.opciones.some((o) => o.length * ancho > 13));
       const [primero, ...resto] = ejercicio.items.map((item, i) => (
         <div key={i} className={`elegir${ancha ? " ancha" : ""}`} style={{ "--n": item.opciones.length } as CSSProperties}>
           <p>{subrayar(item.frase, item.subrayada)}</p>
           {item.opciones.map((opcion, j) => (
-            <b key={j}>{opcion}</b>
+            <b key={j}>{resuelto(i, ejercicio.items.length) && j === item.correcta ? <em className="rodeada">{opcion}</em> : opcion}</b>
           ))}
         </div>
       ));
@@ -239,7 +292,9 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
         <p key={i} className="completar">
           {item.frase.split(HUECO).map((parte, j) => (
             <Fragment key={j}>
-              {j > 0 && <span className="hueco" style={{ height: `${medida.pauta}mm` }} />}
+              {j > 0 && <span className="hueco" style={{ height: `${medida.pauta}mm` }}>
+                  {resuelto(i, ejercicio.items.length) && <Escrito texto={item.respuesta} medida={medida} hasta={32} />}
+                </span>}
               {parte}
             </Fragment>
           ))}
@@ -247,7 +302,7 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
       ));
       return juntar(
         <>
-          {palabras.length > 0 && <Palabras lista={mezclar(palabras, palabras.join())} caja />}
+          {palabras.length > 0 && <Palabras lista={mezclar(palabras, palabras.join())} caja usada={resuelto(0, palabras.length) && palabras[0]} />}
           {primero}
         </>,
         resto,
@@ -255,13 +310,16 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
     }
     case "unir": {
       const { parejas } = ejercicio;
+      // Con ejemplo, la primera pareja va enfrente y ya unida; las demás se desordenan entre ellas.
+      const derecha = resuelto(0, parejas.length) ? [0, ...ordenDerecha(parejas.slice(1)).map((j) => j + 1)] : ordenDerecha(parejas);
       // La flecha cruza el ejercicio entero: va en un solo bloque para que no se parta entre dos hojas.
       return juntar(
         <div className="unir">
-          {ordenDerecha(parejas).map((j, i) => (
+          {derecha.map((j, i) => (
             <Fragment key={i}>
               <span>{parejas[i].izquierda}</span>
               <i />
+              {resuelto(i, parejas.length) && <hr />}
               <i />
               <span>{parejas[j].derecha}</span>
             </Fragment>
@@ -274,12 +332,12 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
       const [primero, ...resto] = ejercicio.items.map((item, i) => (
         <div key={i} className="definicion">
           <p>{item.definicion}</p>
-          <Pauta alto={medida.pauta} />
+          <Pauta alto={medida.pauta}>{resuelto(i, ejercicio.items.length) && <Escrito texto={item.palabra} medida={medida} hasta={50} />}</Pauta>
         </div>
       ));
       return juntar(
         <>
-          {palabras.length > 0 && <Palabras lista={mezclar(palabras, palabras.join())} caja />}
+          {palabras.length > 0 && <Palabras lista={mezclar(palabras, palabras.join())} caja usada={resuelto(0, palabras.length) && palabras[0]} />}
           {primero}
         </>,
         resto,
@@ -291,13 +349,17 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
       const columnas = ejercicio.grupos.length === 2 && lineas > 2 ? 2 : 1;
       return juntar(
         <>
-          <Palabras lista={mezclar(palabras, palabras.join())} />
+          <Palabras lista={mezclar(palabras, palabras.join())} usada={resuelto(0, palabras.length) && palabras[0]} />
           <div className="grupos" style={{ "--n": ejercicio.grupos.length } as CSSProperties}>
             {ejercicio.grupos.map((grupo, i) => (
               <div className="grupo" key={i}>
                 <span>{grupo.nombre}</span>
                 <div style={{ gridTemplateColumns: `repeat(${columnas}, 1fr)` }}>
-                  <Renglones n={Math.ceil(lineas / columnas) * columnas} alto={medida.pauta} />
+                  {Array.from({ length: Math.ceil(lineas / columnas) * columnas }, (_, k) => (
+                    <Pauta key={k} alto={medida.pauta}>
+                      {k === 0 && i === 0 && resuelto(0, palabras.length) && <Escrito texto={grupo.palabras[0]} medida={medida} hasta={columnas === 2 ? 34 : 48} />}
+                    </Pauta>
+                  ))}
                 </div>
               </div>
             ))}
@@ -312,11 +374,11 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida, letra: Letra):
   }
 }
 
-function Palabras({ lista, caja = false }: { lista: string[]; caja?: boolean }) {
+function Palabras({ lista, caja = false, usada }: { lista: string[]; caja?: boolean; usada?: string | false }) {
   return (
     <div className={`palabras${caja ? " caja" : ""}`}>
       {lista.map((palabra, i) => (
-        <span key={i}>{palabra}</span>
+        <span key={i}>{palabra === usada ? <s>{palabra}</s> : palabra}</span>
       ))}
     </div>
   );
