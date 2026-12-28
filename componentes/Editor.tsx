@@ -65,16 +65,16 @@ export function Editor({ contenido, alCambiar, otro }: { contenido: Contenido; a
       ))}
 
       {ejercicios.length < 10 && (
-        <div>
-          <p className="rotulo">Añadir un ejercicio</p>
-          <div className="nuevos">
+        <details open={ejercicios.length === 0}>
+          <summary>Añadir un ejercicio</summary>
+          <div className="nuevos tipos">
             {LISTA_TIPOS.map((tipo) => (
               <button type="button" key={tipo} className="boton menor" onClick={() => poner([...ejercicios, ejercicioVacio(tipo)])}>
                 {TIPOS[tipo]}
               </button>
             ))}
           </div>
-        </div>
+        </details>
       )}
     </div>
   );

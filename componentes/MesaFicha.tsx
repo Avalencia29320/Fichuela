@@ -97,16 +97,18 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
 
   return (
     <div className="mesa">
-      <div className="no-imprimir">
-        {arriba}
-        <p className={guardado === "fallo" ? "error" : "nota"} role="status">
-          {MENSAJES[guardado]}{" "}
-          {guardado === "fallo" && (
-            <button type="button" className="enlace" onClick={guardar}>
-              Probar otra vez
-            </button>
-          )}
-        </p>
+      <div className="textos no-imprimir">
+        <div>
+          {arriba}
+          <p className={guardado === "fallo" ? "error" : "nota"} role="status">
+            {MENSAJES[guardado]}{" "}
+            {guardado === "fallo" && (
+              <button type="button" className="enlace" onClick={guardar}>
+                Probar otra vez
+              </button>
+            )}
+          </p>
+        </div>
         <Editor contenido={contenido} alCambiar={cambiar} otro={otro} />
         {abajo}
       </div>
@@ -119,10 +121,13 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
             Imprimir
           </button>
           {contenido.ejercicios.some((e) => e.tipo === "dictado" && e.texto.trim()) && (
-            <button type="button" className="boton" onClick={async () => (await guardarYa()) && router.push(`/app/ficha/${id}/dictado`)}>
+            <button type="button" className="boton dictar" onClick={async () => (await guardarYa()) && router.push(`/app/ficha/${id}/dictado`)}>
               Dictar con voz en la pizarra
             </button>
           )}
+          <a className="boton solo-movil" href="#hoja">
+            Ver la hoja
+          </a>
           <label className="tinta">
             <input type="checkbox" checked={contenido.tinta === "negra"} onChange={(e) => cambiar({ ...contenido, tinta: e.target.checked ? "negra" : "color" })} />
             En blanco y negro, para fotocopiar
@@ -135,7 +140,7 @@ export function MesaFicha({ id, curso, comprension, inicial, falloPdf, arriba, a
                 : "En el móvil, descarga el PDF: sale a tamaño exacto."}
           </p>
         </div>
-        <div className="visor">
+        <div className="visor" id="hoja">
           <Hoja contenido={contenido} curso={curso} />
         </div>
       </div>

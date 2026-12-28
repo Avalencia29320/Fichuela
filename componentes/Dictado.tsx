@@ -28,6 +28,7 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
   const [dichoYa, setDichoYa] = useState(false); // ya ha sonado todas las veces: se puede pasar
   const [mudo, setMudo] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [ampliable, setAmpliable] = useState(false); // el iPhone no deja poner una página a pantalla completa
   const [gustos, setGustos] = useState(GUSTOS);
   const tiempo = useRef<HTMLSpanElement>(null); // la barra: se mueve sin volver a pintar la página
   const marco = useRef<HTMLDivElement>(null);
@@ -119,6 +120,7 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
 
   useEffect(() => {
     const leer = setTimeout(() => {
+      setAmpliable(Boolean(document.fullscreenEnabled));
       try {
         const antes = JSON.parse(localStorage.getItem(GUARDADO) ?? "{}");
         setGustos({
@@ -166,9 +168,11 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
     <div className="dictado" ref={marco}>
       <div className="barra">
         <Link href={volver}>Volver a la ficha</Link>
-        <button type="button" className="enlace" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : marco.current?.requestFullscreen?.())?.catch(() => {})}>
-          Pantalla completa
-        </button>
+        {ampliable && (
+          <button type="button" className="enlace" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : marco.current?.requestFullscreen())?.catch(() => {})}>
+            Pantalla completa
+          </button>
+        )}
       </div>
 
       <div className="centro">
@@ -194,7 +198,10 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
             ) : (
               <>
                 <p>Se lee entero, se dicta por trozos y se repasa. El texto no sale en la pantalla hasta que tú quieras.</p>
-                <button type="button" className="boton fuerte" disabled={!voz} onClick={() => ir(0)}>
+                <button type="button" className="boton fuerte" disabled={!voz} onClick={() => {
+                    marco.current?.scrollIntoView();
+                    ir(0);
+                  }}>
                   {voces ? "Empezar" : "Buscando la voz…"}
                 </button>
                 {mudo && <p className="error">La voz no ha sonado. Mira el volumen y la conexión, o elige otra voz.</p>}
@@ -267,49 +274,52 @@ export function Dictado({ volver, dictados, letra, msPorLetra }: { volver: strin
       </div>
 
       {!sinVoz && marcha !== "fin" && (
-        <div className="gustos">
-          {voces && voces.length > 1 && (
+        <details className="gustos" open={!enMarcha || mudo}>
+          <summary>Voz, velocidad y tiempo</summary>
+          <div>
+            {voces && voces.length > 1 && (
+              <label>
+                Voz
+                <select value={voz?.voiceURI} onChange={(e) => elegir({ voz: e.target.value })}>
+                  {voces.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {nombreDeVoz(v)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
-              Voz
-              <select value={voz?.voiceURI} onChange={(e) => elegir({ voz: e.target.value })}>
-                {voces.map((v) => (
-                  <option key={v.voiceURI} value={v.voiceURI}>
-                    {nombreDeVoz(v)}
+              Velocidad
+              <select value={gustos.velocidad} onChange={(e) => elegir({ velocidad: e.target.value as Gustos["velocidad"] })}>
+                {Object.entries(VELOCIDADES).map(([valor, [nombre]]) => (
+                  <option key={valor} value={valor}>
+                    {nombre}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          <label>
-            Velocidad
-            <select value={gustos.velocidad} onChange={(e) => elegir({ velocidad: e.target.value as Gustos["velocidad"] })}>
-              {Object.entries(VELOCIDADES).map(([valor, [nombre]]) => (
-                <option key={valor} value={valor}>
-                  {nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          {marcha === "quieto" && (
-            <button type="button" className="boton menor" disabled={!voz} onClick={probar}>
-              Probar la voz
-            </button>
-          )}
-          <label>
-            Tiempo para escribir
-            <select value={gustos.espera} onChange={(e) => elegir({ espera: e.target.value as Gustos["espera"] })}>
-              {Object.entries(ESPERAS).map(([valor, [nombre]]) => (
-                <option key={valor} value={valor}>
-                  {nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="casilla">
-            <input type="checkbox" checked={gustos.signos} onChange={(e) => elegir({ signos: e.target.checked })} />
-            Decir los signos: «punto», «coma»
-          </label>
-        </div>
+            {marcha === "quieto" && (
+              <button type="button" className="boton menor" disabled={!voz} onClick={probar}>
+                Probar la voz
+              </button>
+            )}
+            <label>
+              Tiempo para escribir
+              <select value={gustos.espera} onChange={(e) => elegir({ espera: e.target.value as Gustos["espera"] })}>
+                {Object.entries(ESPERAS).map(([valor, [nombre]]) => (
+                  <option key={valor} value={valor}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="casilla">
+              <input type="checkbox" checked={gustos.signos} onChange={(e) => elegir({ signos: e.target.checked })} />
+              Decir los signos: «punto», «coma»
+            </label>
+          </div>
+        </details>
       )}
     </div>
   );

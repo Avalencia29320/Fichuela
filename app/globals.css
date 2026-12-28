@@ -115,10 +115,12 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .dictado .centro .boton { min-height: 4.2rem; padding-inline: 1.8rem; font-size: clamp(1.15rem, 1.8vw, 1.6rem); }
 .dictado .texto { max-width: 60rem; font-size: clamp(1.7rem, 3.6vw, 3.4rem); line-height: 1.7; text-align: left; white-space: pre-line; }
 .dictado .aviso { text-align: left; font-size: 1.2rem; max-width: 44rem; }
-.gustos { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: .8rem 1.5rem; }
+.gustos { width: min(100%, 62rem); margin-inline: auto; }
+.gustos summary { margin-inline: auto; text-decoration: underline; text-underline-offset: .2em; }
+.gustos > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); align-items: end; gap: .8rem 1.25rem; padding-top: .6rem; }
 .gustos .boton { min-height: 3rem; }
 .gustos label { margin: 0; }
-.gustos .casilla { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; font-weight: 400; }
+.gustos .casilla { grid-column: 1 / -1; justify-content: center; display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; font-weight: 400; }
 
 /* Una ficha */
 .mesa { background: var(--agua); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 2.5rem; align-items: start; padding: 1.5rem var(--margen) 4rem; }
@@ -152,6 +154,9 @@ fieldset.campos:disabled { opacity: .55; }
 .item { display: grid; gap: .6rem; padding-top: 1rem; border-top: 1px solid var(--linea); }
 .opcion { display: flex; align-items: center; gap: .7rem; }
 .opcion label { margin: 0; }
+.solo-movil { display: none; }
+.borrar { margin-top: 2rem; }
+.tipos { padding: .5rem 0 1rem; }
 .nuevos { display: flex; flex-wrap: wrap; gap: .6rem; }
 .aviso { background: #fff; border-left: 7px solid var(--coral); padding: 1rem 1.2rem; margin: 1rem 0; display: grid; gap: .8rem; justify-items: start; }
 .aviso.espera { border-color: var(--amarillo); }
@@ -161,8 +166,15 @@ fieldset.campos:disabled { opacity: .55; }
   .presentacion { padding-block: 1.75rem; }
   .presentacion .boton { width: 100%; }
   .pasos, .adaptadas { grid-template-columns: 1fr; gap: 1rem; }
-  .papel { position: static; max-height: none; }
-  .visor { overflow: visible; }
+  /* En el móvil, los botones van bajo el título, y borrar, al final de todo. */
+  .textos, .papel { display: contents; }
+  .papel > .botones { order: 1; }
+  .papel > .botones .dictar { flex: 1; }
+  .editor { order: 2; margin: 0; }
+  .adaptada { order: 3; margin: 0; }
+  .visor { order: 4; overflow: visible; }
+  .borrar { order: 5; margin-top: 1rem; }
+  .solo-movil { display: inline-flex; }
 }
 @media (max-width: 36rem) {
   .marca { font-size: 1.5rem; }
