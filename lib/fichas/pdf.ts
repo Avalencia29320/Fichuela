@@ -1,10 +1,12 @@
 import "server-only";
-import { chromium, type Cookie } from "playwright-core";
+import type { Cookie } from "playwright-core";
 
 const ESPERA_MS = 30_000;
 
 /** En Vercel no hay navegador instalado: se usa uno preparado para sus servidores. */
 async function abrirNavegador() {
+  // Se carga aquí, y no arriba, para que un fallo al cargarlo también acabe en aviso y no en un error 500.
+  const { chromium } = await import("playwright-core");
   if (!process.env.VERCEL) return chromium.launch({ channel: "chrome" });
   const { default: ligero } = await import("@sparticuz/chromium");
   return chromium.launch({ executablePath: await ligero.executablePath(), args: ligero.args, headless: true });

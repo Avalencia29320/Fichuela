@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "prueba": "node pruebas/contrato.mjs"
+    "prueba": "node pruebas/contrato.mjs",
+    "prueba:paquete": "node pruebas/paquete-pdf.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

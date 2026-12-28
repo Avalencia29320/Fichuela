@@ -16,8 +16,6 @@ const MENSAJES: Record<Guardado, string> = {
   fallo: "No se han guardado los últimos cambios. Revisa la conexión.",
 };
 
-const PREPARAR_PDF_MS = 12_000; // lo que suele tardar en empezar la descarga
-
 /** Editor a un lado y hoja al otro. Guarda solo, de uno en uno y siempre lo último. */
 export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id: string; curso: Curso; inicial: Contenido; falloPdf: boolean; arriba: ReactNode; abajo: ReactNode }) {
   const [contenido, setContenido] = useState(inicial);
@@ -60,8 +58,21 @@ export function MesaFicha({ id, curso, inicial, falloPdf, arriba, abajo }: { id:
     while (ocupado.current) await new Promise((seguir) => setTimeout(seguir, 100));
     await guardar();
     if (pendiente.current) return setPdf("fallo");
-    window.location.assign(`/app/ficha/${id}/pdf`);
-    setTimeout(() => setPdf("quieto"), PREPARAR_PDF_MS);
+    // Se pide sin salir de la ficha: si algo falla, el maestro ve el aviso aquí y no una página de error.
+    try {
+      const respuesta = await fetch(`/app/ficha/${id}/pdf`);
+      if (!respuesta.ok || respuesta.headers.get("Content-Type") !== "application/pdf") throw new Error(`PDF: ${respuesta.status}`);
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(await respuesta.blob());
+      enlace.download = `${contenido.titulo.replace(/[\\/:*?"<>|]/g, " ").trim() || "ficha"}.pdf`;
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 60_000); // el iPhone pregunta antes de descargar
+      setPdf("quieto");
+    } catch {
+      setPdf("fallo");
+    }
   }
 
   useEffect(() => {
