@@ -2,9 +2,9 @@
 
 import { useId } from "react";
 import { ejercicioVacio, itemElegir, HUECO, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
-import { DIBUJOS, LISTA_TIPOS, TIPOS, type Dibujo, type Letra } from "@/lib/fichas/opciones";
+import { DIBUJOS, LISTA_TIPOS, TIPOS, type Dibujo } from "@/lib/fichas/opciones";
 import { Ajustes } from "./Ajustes";
-import { OpcionesLetra } from "./OpcionesLetra";
+import { SelectorLetra } from "./SelectorLetra";
 
 type Cambio<T> = (nuevo: T) => void;
 
@@ -17,12 +17,7 @@ export function Editor({ contenido, alCambiar }: { contenido: Contenido; alCambi
   const poner = (nuevos: Ejercicio[]) => alCambiar({ ...contenido, ejercicios: nuevos });
   return (
     <div className="editor">
-      <label>
-        Letra de la ficha
-        <select value={contenido.letra} onChange={(e) => alCambiar({ ...contenido, letra: e.target.value as Letra })}>
-          <OpcionesLetra />
-        </select>
-      </label>
+      <SelectorLetra rotulo="Letra de la ficha:" valor={contenido.letra} alCambiar={(letra) => alCambiar({ ...contenido, letra })} />
       <details>
         <summary>Formato de la hoja</summary>
         <div className="campos">

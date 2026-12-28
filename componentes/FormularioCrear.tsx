@@ -5,12 +5,13 @@ import { crearFicha } from "@/app/app/acciones";
 import { ASIGNATURAS, COMPRENSION, CURSOS, NIVELES, TIPOS, TIPOS_INICIALES, type Ajuste, type Letra, type Tipo } from "@/lib/fichas/opciones";
 import { Ajustes } from "./Ajustes";
 import { Enviar } from "./Enviar";
-import { OpcionesLetra } from "./OpcionesLetra";
+import { SelectorLetra } from "./SelectorLetra";
 
 /** `letra` es la de la última ficha: cada maestro suele usar siempre la misma. */
-export function FormularioCrear({ letra }: { letra: Letra }) {
+export function FormularioCrear({ letra: ultima }: { letra: Letra }) {
   const [estado, accion] = useActionState(crearFicha, null);
   const [ajustes, setAjustes] = useState<Ajuste[]>([]);
+  const [letra, setLetra] = useState(ultima);
   const [comprension, setComprension] = useState(false);
   const alVaciar = () => {
     setAjustes([]);
@@ -58,12 +59,8 @@ export function FormularioCrear({ letra }: { letra: Letra }) {
             <option value={COMPRENSION}>Comprensión lectora</option>
           </select>
         </label>
-        <label>
-          Letra:
-          <select key={letra} name="letra" defaultValue={letra}>
-            <OpcionesLetra />
-          </select>
-        </label>
+        <SelectorLetra rotulo="Letra:" valor={letra} alCambiar={setLetra} />
+        <input type="hidden" name="letra" value={letra} />
       </div>
       <details>
         <summary>

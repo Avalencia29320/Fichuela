@@ -75,7 +75,7 @@ textarea { resize: vertical; field-sizing: content; }
 .crear .principal label { grid-column: 1 / -1; font-size: 1.25rem; }
 .crear .principal input, .crear .principal .boton { min-height: 3.6rem; }
 .opciones { display: flex; flex-wrap: wrap; gap: .8rem; }
-.opciones label { display: flex; max-width: 100%; align-items: center; margin: 0; font-weight: 400; background: #fff; border: 2px solid var(--tinta); border-radius: .7rem; padding-left: .85rem; }
+.opciones > label { display: flex; max-width: 100%; align-items: center; margin: 0; font-weight: 400; background: #fff; border: 2px solid var(--tinta); border-radius: .7rem; padding-left: .85rem; }
 .opciones select { border: 0; width: auto; min-width: 0; max-width: 100%; font-weight: 700; padding-left: .35rem; background: transparent; }
 summary { width: fit-content; min-height: 2.75rem; display: flex; align-items: center; color: var(--gris); cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
@@ -104,6 +104,13 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .papel > .botones .fuerte { flex: 1; }
 .papel > .botones p { flex-basis: 100%; margin: 0; }
 .visor { overflow-y: auto; min-width: 0; }
+.selector-letra { position: relative; min-width: 0; max-width: 100%; }
+.selector-letra > button { display: flex; align-items: center; flex-wrap: wrap; gap: 0 .5rem; width: 100%; min-height: 3.3rem; padding: .3rem 2.4rem .3rem .85rem; font: inherit; line-height: 1.7; text-align: left; color: inherit; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231f2a44' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .85rem center / .8rem; border: 2px solid var(--tinta); border-radius: .7rem; cursor: pointer; }
+.selector-letra .lista { position: absolute; z-index: 5; top: calc(100% + .3rem); left: 0; width: max-content; min-width: 100%; max-width: calc(100vw - 2 * var(--margen)); padding: .6rem; background: #fff; border: 2px solid var(--tinta); border-radius: .7rem; box-shadow: 0 .6rem 1.6rem #1f2a4433; }
+.selector-letra .lista .rotulo { margin: .3rem .5rem; }
+.selector-letra .lista label { display: flex; align-items: center; gap: .7rem; min-height: 2.9rem; margin: 0; padding: .2rem .6rem; border-radius: .5rem; font-weight: 400; line-height: 1.6; cursor: pointer; }
+.selector-letra .lista label:hover { background: var(--agua); }
+.selector-letra .lista label:has(:checked) { background: var(--turquesa); }
 .editor { display: grid; gap: 1rem; margin-top: 1rem; }
 .adaptada { margin-top: 1.5rem; }
 .editor > details, .adaptada { background: #fff; border: 2px solid var(--tinta); border-radius: .9rem; padding: .3rem 1rem; }
