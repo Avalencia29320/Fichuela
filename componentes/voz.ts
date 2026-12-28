@@ -5,7 +5,10 @@ import { useEffect, useState } from "react";
 const idioma = (voz: SpeechSynthesisVoice) => voz.lang.replace("_", "-").toLowerCase(); // Android escribe es_ES
 const deEspana = (voz: SpeechSynthesisVoice) => idioma(voz) === "es-es";
 const buena = (voz: SpeechSynthesisVoice) => /natural|premium|enhanced|mejorada|google/i.test(voz.name);
-const puntos = (voz: SpeechSynthesisVoice) => (deEspana(voz) ? 2 : 0) + (buena(voz) ? 1 : 0);
+// Las que se proponen de inicio: Helena en Windows y Mónica en Mac, iPhone y iPad. En los demás
+// aparatos, cualquiera de España, mejor si es de las naturales, y si no hay, otra en español.
+const preferida = (voz: SpeechSynthesisVoice) => /\bhelena\b|m[oó]nica/i.test(voz.name);
+const puntos = (voz: SpeechSynthesisVoice) => (deEspana(voz) ? 4 : 0) + (preferida(voz) ? 2 : 0) + (buena(voz) ? 1 : 0);
 
 /** Voces en español del aparato, las de España primero. `null` mientras el navegador las prepara. */
 export function useVoces(): SpeechSynthesisVoice[] | null {
