@@ -3,9 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { esquemaContenido, HUECO, mezclar, type Contenido, type Ejercicio } from "./esquema";
-import { ASIGNATURAS, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, type Ajuste, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
+import { ASIGNATURAS, COMPRENSION, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, TIPOS_COMPRENSION, type Ajuste, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
 
-export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nivel: Nivel; tipos: Tipo[]; nota: string };
+export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nivel: Nivel; tipos: (Tipo | typeof COMPRENSION)[]; nota: string };
 
 // Para probar otro modelo basta con cambiar MODELO_IA en Vercel.
 const MODELO = process.env.MODELO_IA || "claude-sonnet-5-6";
@@ -22,6 +22,16 @@ const EJERCICIOS_IA = {
     titulo: z.string(),
     texto: z.string(),
     preguntas: z.array(z.object({ pregunta: z.string(), respuesta: z.string() })),
+  }),
+  verdadero: z.object({
+    tipo: z.literal("verdadero"),
+    enunciado: z.string(),
+    items: z.array(z.object({ frase: z.string().describe("Afirmación de como mucho 80 caracteres"), verdadera: z.boolean() })),
+  }),
+  ordenar: z.object({
+    tipo: z.literal("ordenar"),
+    enunciado: z.string(),
+    frases: z.array(z.string()).describe("En el orden correcto. Cada una, de como mucho 80 caracteres"),
   }),
   elegir: z.object({
     tipo: z.literal("elegir"),
@@ -82,18 +92,34 @@ const POR_CURSO: Record<Curso, string> = {
   1: `1.º de Primaria (6 años, está aprendiendo a leer).
 - Lectura de 30 a 45 palabras, con frases de 4 a 7 palabras, y 2 preguntas que se contesten con una o dos palabras.
 - Dictado de 8 a 12 palabras muy frecuentes.
+- 3 frases en verdadero y 3 en ordenar.
 - 3 o 4 frases en elegir y completar. En clasificar, 2 grupos de 3 palabras. 4 parejas en unir, de una o dos palabras a cada lado, y 3 definiciones de 4 a 8 palabras.
 - Palabras cortas y conocidas. Sin términos gramaticales: di «lo contrario» en lugar de «antónimo».`,
   2: `2.º de Primaria (7 años).
 - Lectura de 55 a 75 palabras, con frases cortas, y 3 preguntas que se contesten con una frase breve.
 - Dictado de 18 a 24 palabras, en 2 o 3 frases.
 - 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras. 5 parejas en unir y 4 definiciones.
+- 4 frases en verdadero y 4 en ordenar.
 - Los términos del curso sí se usan (sustantivo, individual, colectivo, sinónimo, antónimo, sílaba).`,
   3: `3.º de Primaria (8 años).
 - Lectura de 90 a 120 palabras y 3 preguntas; una de ellas pide pensar, no solo buscar en el texto.
 - Dictado de 26 a 32 palabras.
-- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras o 3 grupos de 3. 5 parejas en unir y 4 definiciones.`,
+- 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras o 3 grupos de 3. 5 parejas en unir y 4 definiciones.
+- 4 frases en verdadero y 4 en ordenar.`,
 };
+
+/** Medidas de una ficha de comprensión lectora: sustituyen a las del curso. */
+const COMPRENSION_POR_CURSO: Record<Curso, string> = {
+  1: "El texto tiene de 45 a 60 palabras, con frases de 4 a 8 palabras. 2 preguntas: una se busca en el texto y la otra pide deducir algo sencillo. 3 frases en verdadero, 3 en ordenar y 2 palabras de vocabulario.",
+  2: "El texto tiene de 90 a 110 palabras, en 2 o 3 párrafos cortos. 3 preguntas: dos se buscan en el texto y una pide deducir. 4 frases en verdadero, 4 en ordenar y 3 palabras de vocabulario.",
+  3: "El texto tiene de 150 a 180 palabras, en 3 o 4 párrafos. 4 preguntas: dos se buscan en el texto, una pide deducir y otra, explicar un porqué. 4 frases en verdadero, 4 en ordenar y 3 palabras de vocabulario.",
+};
+
+const pedirComprension = (curso: Curso, asignatura: Asignatura) => `Es una ficha de comprensión lectora: todo gira en torno al texto y no hay ejercicios de otra cosa. Estas cantidades sustituyen a las del curso: ${COMPRENSION_POR_CURSO[curso]}
+- Escribe primero un texto con interés propio y con un orden claro de principio a fin. ${asignatura === "medio" ? "Es informativo o cuenta algo que pasa, y explica un proceso o unos hechos ciertos del tema." : "Puede ser un cuento, una noticia, una carta o una receta, lo que mejor encaje con el tema."}
+- Lo que se deduce no está escrito, pero el texto da pistas suficientes para una sola respuesta.
+- elegir es el vocabulario: cada frase sale del texto, lleva subrayada una palabra que quizá no conozcan y las opciones son tres significados de como mucho 25 caracteres. El enunciado es «Rodea lo que significa la palabra subrayada.» y el texto ayuda a averiguarlo.
+- Un ejercicio no da la respuesta de otro.`;
 
 const POR_ASIGNATURA: Record<Asignatura, string> = {
   lengua: "Lengua Castellana: vocabulario, gramática, ortografía y comprensión lectora propios del curso.",
@@ -112,6 +138,8 @@ Cómo es una buena ficha:
 
 Tipos de ejercicio:
 - lectura: un texto original con título y preguntas cuya respuesta se encuentra en él. Cada pregunta admite una sola respuesta: si junto al río hay una rana y un caracol, no preguntes qué animal hay junto al río.
+- verdadero: afirmaciones sobre la lectura o, si no hay, sobre el tema. Unas verdaderas y otras falsas, sin seguir un patrón, y ninguna discutible. Las falsas cambian un dato importante, no un detalle tramposo. El niño rodea «Verdadero» o «Falso», que ya van impresos.
+- ordenar: lo que pasa en la lectura o, si no hay, los pasos de un proceso del tema. Escribe las frases en el orden correcto, uno solo posible, y sin palabras que lo delaten, como «primero» o «al final». La app las desordena y el niño escribe el número en un recuadro.
 - elegir: cada frase lleva una respuesta correcta y dos incorrectas del mismo tipo de palabra. Solo una puede ser válida; revisa que ninguna incorrecta sirva también. Si el enunciado habla de la palabra subrayada, rellena «subrayada».
 - completar: cada frase lleva un solo hueco ${HUECO} y cada respuesta es una o dos palabras. Las respuestas se imprimen mezcladas encima, así que ninguna se repite y cada una encaja en una sola frase.
 - unir: parejas que se unen con una flecha, como palabra y definición, contrarios, sinónimos, animal y grupo o causa y efecto; elige lo que mejor trabaje el tema. Cada elemento encaja solo con su pareja y ninguno se repite. La app desordena la columna derecha.
@@ -127,7 +155,7 @@ Límites:
 
 const POR_AJUSTE: Partial<Record<Ajuste, string>> = {
   pasos: "Cada enunciado va en 2 o 3 pasos, uno por línea, que empiezan por «1.º», «2.º» y «3.º». Cada paso es una sola acción: «1.º Lee la frase.», «2.º Rodea la palabra correcta.»",
-  menos: "Menos cantidad: 3 elementos en cada ejercicio (frases, parejas o definiciones), 2 preguntas en la lectura, 2 grupos de 3 palabras y el texto de la lectura un tercio más corto.",
+  menos: "Menos cantidad: 3 elementos en cada ejercicio (frases, palabras, parejas o definiciones), 2 preguntas en la lectura, 2 grupos de 3 palabras y el texto de la lectura un tercio más corto.",
   literal: "Frases cortas y directas, con una sola idea. Sin ironías, bromas, refranes, metáforas ni dobles sentidos. Las preguntas son concretas y su respuesta aparece tal cual en el texto.",
   escribirMenos: "El niño escribe lo mínimo: las respuestas de la lectura son de una o dos palabras, las palabras que se escriben son cortas y el dictado tiene la mitad de palabras.",
 };
@@ -153,8 +181,10 @@ Deja iguales el título, el subtítulo, el dibujo, los personajes, y los ejercic
 ${pedirAjustes(base.ajustes)}`;
 }
 
+const tiposDe = (e: Encargo) => (e.tipos.includes(COMPRENSION) ? TIPOS_COMPRENSION : LISTA_TIPOS.filter((tipo) => e.tipos.includes(tipo)));
+
 function peticion(e: Encargo, ajustes: Ajuste[]) {
-  const tipos = LISTA_TIPOS.filter((tipo) => e.tipos.includes(tipo));
+  const tipos = tiposDe(e);
   return `Prepara una ficha.
 
 Tema que ha escrito el maestro: ${JSON.stringify(e.tema)}
@@ -162,13 +192,13 @@ Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
 Curso: ${POR_CURSO[e.curso]}
 Nivel de la clase: ${NIVELES[e.nivel]}${e.nivel === "normal" ? "" : ". Ajusta el vocabulario y la dificultad, manteniendo la cantidad de ejercicios"}
 Ejercicios, uno de cada tipo y en este orden: ${tipos.map((tipo) => `${tipo} (${TIPOS[tipo]})`).join(", ")}
-${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}` : ""}${pedirAjustes(ajustes)}`;
+${e.tipos.includes(COMPRENSION) ? `${pedirComprension(e.curso, e.asignatura)}\n` : ""}${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}` : ""}${pedirAjustes(ajustes)}`;
 }
 
 /** Pide los ejercicios a la IA. Lanza un error si no llega una ficha utilizable. */
 export async function generarContenido(encargo: Encargo, base: Contenido): Promise<Contenido> {
   const yaHecha = base.ejercicios.length > 0 && base.ajustes.some((ajuste) => ajuste in POR_AJUSTE);
-  const tipos = yaHecha ? LISTA_TIPOS.filter((tipo) => base.ejercicios.some((e) => e.tipo === tipo)) : encargo.tipos;
+  const tipos = yaHecha ? LISTA_TIPOS.filter((tipo) => base.ejercicios.some((e) => e.tipo === tipo)) : tiposDe(encargo);
   const cliente = new Anthropic({ maxRetries: 1 });
   const mensaje = await cliente.beta.messages.parse(
     {
@@ -204,6 +234,14 @@ export function revisar(ia: z.infer<ReturnType<typeof respuestaIA>>): Contenido 
   for (const e of ia.ejercicios) {
     if (e.tipo === "lectura" && e.texto.trim() && e.preguntas.length) ejercicios.push(e);
     if (e.tipo === "dictado" && e.texto.trim()) ejercicios.push(e);
+    if (e.tipo === "verdadero") {
+      const items = sinRepetir(e.items.filter((item) => item.frase.trim()), (item) => item.frase).slice(0, 10);
+      if (items.length) ejercicios.push({ ...e, items });
+    }
+    if (e.tipo === "ordenar") {
+      const frases = unicas(e.frases).slice(0, 8);
+      if (frases.length >= 3) ejercicios.push({ ...e, frases });
+    }
     if (e.tipo === "elegir") {
       const items = e.items.flatMap(({ frase, subrayada, correcta, incorrectas }) => {
         const opciones = unicas([correcta, ...incorrectas]).slice(0, 3);

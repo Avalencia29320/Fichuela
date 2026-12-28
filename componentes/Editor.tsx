@@ -96,6 +96,39 @@ function Campos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: 
           {e.preguntas.length < 10 && <Otra nombre="pregunta" onClick={() => alCambiar({ ...e, preguntas: [...e.preguntas, { pregunta: "", respuesta: "" }] })} />}
         </>
       );
+    case "verdadero":
+      return (
+        <>
+          {e.items.map((item, i) => {
+            const poner = (cambios: Partial<typeof item>) => alCambiar({ ...e, items: cambiar(e.items, i, { ...item, ...cambios }) });
+            return (
+              <Item key={i} nombre="frase" quitar={() => alCambiar({ ...e, items: sin(e.items, i) })}>
+                <Campo rotulo={`Frase ${i + 1}`} valor={item.frase} max={160} alCambiar={(frase) => poner({ frase })} />
+                <label>
+                  Respuesta, para tu hoja
+                  <select value={item.verdadera ? "si" : "no"} onChange={(evento) => poner({ verdadera: evento.target.value === "si" })}>
+                    <option value="si">Verdadero</option>
+                    <option value="no">Falso</option>
+                  </select>
+                </label>
+              </Item>
+            );
+          })}
+          {e.items.length < 10 && <Otra nombre="frase" onClick={() => alCambiar({ ...e, items: [...e.items, { frase: "", verdadera: true }] })} />}
+        </>
+      );
+    case "ordenar":
+      return (
+        <>
+          <p className="nota">Escribe las frases en su orden correcto. La hoja las desordena.</p>
+          {e.frases.map((frase, i) => (
+            <Item key={i} nombre="frase" quitar={() => alCambiar({ ...e, frases: sin(e.frases, i) })}>
+              <Campo rotulo={`Frase ${i + 1}`} valor={frase} max={160} alCambiar={(nueva) => alCambiar({ ...e, frases: cambiar(e.frases, i, nueva) })} />
+            </Item>
+          ))}
+          {e.frases.length < 8 && <Otra nombre="frase" onClick={() => alCambiar({ ...e, frases: [...e.frases, ""] })} />}
+        </>
+      );
     case "elegir":
       return (
         <>

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { crearFicha } from "@/app/app/acciones";
-import { ASIGNATURAS, CURSOS, NIVELES, TIPOS, TIPOS_INICIALES, type Ajuste, type Letra, type Tipo } from "@/lib/fichas/opciones";
+import { ASIGNATURAS, COMPRENSION, CURSOS, NIVELES, TIPOS, TIPOS_INICIALES, type Ajuste, type Letra, type Tipo } from "@/lib/fichas/opciones";
 import { Ajustes } from "./Ajustes";
 import { Enviar } from "./Enviar";
 import { OpcionesLetra } from "./OpcionesLetra";
@@ -11,8 +11,13 @@ import { OpcionesLetra } from "./OpcionesLetra";
 export function FormularioCrear({ letra }: { letra: Letra }) {
   const [estado, accion] = useActionState(crearFicha, null);
   const [ajustes, setAjustes] = useState<Ajuste[]>([]);
+  const [comprension, setComprension] = useState(false);
+  const alVaciar = () => {
+    setAjustes([]);
+    setComprension(false);
+  };
   return (
-    <form className="crear" action={accion} onReset={() => setAjustes([])}>
+    <form className="crear" action={accion} onReset={alVaciar}>
       <div className="principal">
         <label htmlFor="tema">¿De qué quieres la ficha?</label>
         <input id="tema" name="tema" type="text" required maxLength={200} autoComplete="off" placeholder="Por ejemplo: antónimos con piratas" defaultValue={estado?.tema} data-testid="core-input" />
@@ -47,6 +52,13 @@ export function FormularioCrear({ letra }: { letra: Letra }) {
           </select>
         </label>
         <label>
+          Ficha:
+          <select name="clase" defaultValue="" onChange={(e) => setComprension(e.target.value === COMPRENSION)}>
+            <option value="">Ejercicios variados</option>
+            <option value={COMPRENSION}>Comprensión lectora</option>
+          </select>
+        </label>
+        <label>
           Letra:
           <select key={letra} name="letra" defaultValue={letra}>
             <OpcionesLetra />
@@ -69,7 +81,8 @@ export function FormularioCrear({ letra }: { letra: Letra }) {
               ))}
             </div>
           </fieldset>
-          <fieldset>
+          {comprension && <p>Comprensión lectora: un texto más largo con preguntas, verdadero o falso, ordenar lo que pasa y vocabulario.</p>}
+          <fieldset hidden={comprension}>
             <legend>Ejercicios (con más de cinco, la ficha puede pasar de dos caras)</legend>
             <div className="casillas">
               {Object.entries(TIPOS).map(([valor, nombre]) => (

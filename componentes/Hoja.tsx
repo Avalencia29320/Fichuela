@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { HUECO, mezclar, ordenDerecha, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
+import { desorden, HUECO, mezclar, ordenDerecha, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
 import { LETRAS, MEDIDAS, type Ajuste, type Curso } from "@/lib/fichas/opciones";
 
 const MM = 96 / 25.4;
@@ -273,6 +273,29 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
           </div>
         )),
       );
+    case "verdadero": {
+      const [primero, ...resto] = ejercicio.items.map((item, i) => (
+        <div key={i} className="verdadero">
+          <p>{item.frase}</p>
+          {["Verdadero", "Falso"].map((opcion) => (
+            <b key={opcion}>{resuelto(i, ejercicio.items.length) && (opcion === "Verdadero") === item.verdadera ? <em className="rodeada">{opcion}</em> : opcion}</b>
+          ))}
+        </div>
+      ));
+      return juntar(primero, resto);
+    }
+    case "ordenar":
+      // Se comparan unas frases con otras: van juntas en la misma hoja.
+      return juntar(
+        <div className="ordenar">
+          {desorden(ejercicio.frases).map((j) => (
+            <Fragment key={j}>
+              <b>{resuelto(j, ejercicio.frases.length) ? 1 : ""}</b>
+              <p>{ejercicio.frases[j]}</p>
+            </Fragment>
+          ))}
+        </div>,
+      );
     case "elegir": {
       const { ancho } = medida;
       const ancha = ejercicio.items.some((item) => item.frase.length * ancho > 34 || item.opciones.some((o) => o.length * ancho > 13));
@@ -429,6 +452,10 @@ function solucion(ejercicio: Ejercicio): string {
   switch (ejercicio.tipo) {
     case "lectura":
       return ejercicio.preguntas.map((p) => `${p.pregunta} ${p.respuesta}`).join("\n");
+    case "verdadero":
+      return ejercicio.items.map((item) => `${item.frase} ${item.verdadera ? "VERDADERO" : "FALSO"}`).join("\n");
+    case "ordenar":
+      return ejercicio.frases.map((frase, i) => `${i + 1}. ${frase}`).join("\n");
     case "elegir":
       return ejercicio.items
         .map(({ frase, opciones, correcta }) => {

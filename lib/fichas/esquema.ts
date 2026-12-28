@@ -12,6 +12,13 @@ const lectura = z.object({
   texto: largo,
   preguntas: z.array(z.object({ pregunta: corto, respuesta: corto })).max(10),
 });
+const verdadero = z.object({
+  tipo: z.literal("verdadero"),
+  enunciado: corto,
+  items: z.array(z.object({ frase: corto, verdadera: z.boolean() })).max(10),
+});
+/** Las frases se guardan en su orden correcto; la hoja las desordena. */
+const ordenar = z.object({ tipo: z.literal("ordenar"), enunciado: corto, frases: z.array(corto).max(8) });
 const elegir = z.object({
   tipo: z.literal("elegir"),
   enunciado: corto,
@@ -48,7 +55,7 @@ const clasificar = z.object({
 });
 const dictado = z.object({ tipo: z.literal("dictado"), enunciado: corto, texto: largo });
 
-export const esquemaEjercicio = z.discriminatedUnion("tipo", [lectura, elegir, completar, unir, definiciones, clasificar, dictado]);
+export const esquemaEjercicio = z.discriminatedUnion("tipo", [lectura, verdadero, ordenar, elegir, completar, unir, definiciones, clasificar, dictado]);
 export const esquemaContenido = z.object({
   titulo: corto,
   subtitulo: corto,
@@ -72,6 +79,10 @@ export function ejercicioVacio(tipo: Tipo): Ejercicio {
   switch (tipo) {
     case "lectura":
       return { tipo, enunciado: "Lee y contesta.", titulo: "", texto: "", preguntas: [{ pregunta: "", respuesta: "" }] };
+    case "verdadero":
+      return { tipo, enunciado: "Rodea «Verdadero» o «Falso».", items: [{ frase: "", verdadera: true }] };
+    case "ordenar":
+      return { tipo, enunciado: "Escribe un número en cada recuadro para ordenar lo que pasa.", frases: ["", "", ""] };
     case "elegir":
       return { tipo, enunciado: "Rodea la respuesta correcta.", items: [itemElegir()] };
     case "completar":
@@ -105,6 +116,12 @@ export function ordenDerecha(parejas: { izquierda: string }[]): number[] {
   const sitio: number[] = [];
   orden.forEach((i, k) => (sitio[i] = orden[(k + 1) % orden.length]));
   return sitio;
+}
+
+/** El orden en que salen las frases de «ordenar». Nunca es el correcto. */
+export function desorden(frases: string[]): number[] {
+  const orden = mezclar(frases.map((_, i) => i), frases.join());
+  return orden.length > 1 && orden.every((n, i) => n === i) ? [...orden.slice(1), orden[0]] : orden;
 }
 
 /** Mezcla siempre igual para el mismo texto: la hoja no cambia al volver a abrirla. */

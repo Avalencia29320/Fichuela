@@ -175,6 +175,11 @@ legend { font-weight: 700; padding: 0; margin-bottom: .3rem; }
 .elegir.ancha p { grid-column: 1 / -1; }
 .elegir b { font-weight: inherit; text-align: center; }
 .elegir u { text-decoration-skip-ink: none; text-decoration-thickness: .5mm; text-underline-offset: 1.6mm; }
+.verdadero { display: grid; grid-template-columns: minmax(0, 1fr) calc(26mm * max(1, var(--ancho))) calc(18mm * max(1, var(--ancho))); gap: 3mm; align-items: center; line-height: 1.6; padding: 1mm 0; }
+.verdadero b { font-weight: inherit; text-align: center; }
+.verdadero .rodeada { padding: .5mm 1.5mm; }
+.ordenar { display: grid; grid-template-columns: 9mm minmax(0, 1fr); gap: 2.5mm 4mm; align-items: center; line-height: 1.5; padding: 1mm 0; }
+.ordenar b { height: 9mm; border: .4mm solid #44506a; border-radius: 1.5mm; display: grid; place-items: center; color: #44506a; }
 .raya { display: inline-block; width: 12mm; margin: 0 .5mm; border-bottom: .3mm solid #44506a; }
 .palabras { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 7mm; line-height: 1.8; margin-bottom: 1.5mm; }
 .palabras.caja { border: .4mm solid var(--tinta); border-radius: 3.5mm; padding: 1mm 4mm; }
