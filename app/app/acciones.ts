@@ -73,12 +73,14 @@ export async function crearAdaptada(id: string, _: string | null, datos: FormDat
   redirect(`/app/ficha/${data.id}`);
 }
 
-/** Hace los niveles que faltan de una ficha, cada uno en su propia ficha. La original no se toca. */
-export async function crearNiveles(id: string, _: string | null): Promise<string | null> {
+/** Hace los niveles elegidos de una ficha, si aún no existen, cada uno en su propia ficha. La original no se toca. */
+export async function crearNiveles(id: string, _: string | null, datos: FormData): Promise<string | null> {
+  const elegidos = LISTA_NIVELES.filter((nivel) => datos.getAll("niveles").includes(nivel));
+  if (!elegidos.length) return "Marca al menos un nivel.";
   const ficha = await leerFicha(id);
   if (!ficha?.contenido?.ejercicios.some((uno) => !estaVacio(uno))) return "Esta ficha todavía no tiene ejercicios.";
   const hechos = (await leerSerie(ficha)).map(({ nivel }) => nivel);
-  const faltan = LISTA_NIVELES.filter((nivel) => !hechos.includes(nivel));
+  const faltan = elegidos.filter((nivel) => !hechos.includes(nivel));
   const supabase = await crearCliente();
   const { data: fila } = await supabase.from("fichas").select(COLUMNAS_ENCARGO).eq("id", id).maybeSingle<FilaEncargo>();
   if (!fila) return "No hemos podido leer la ficha. Prueba otra vez.";
