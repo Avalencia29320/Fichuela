@@ -198,15 +198,18 @@ fieldset.campos:disabled { opacity: .55; }
   .marca { font-size: 1.5rem; }
   .crear .principal { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
   .crear .principal label { margin: 0; }
-  .opciones { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem; }
-  .opciones > * { grid-column: 1 / -1; }
-  .opciones > :nth-child(1), .opciones > :nth-child(2) { grid-column: auto; }
+  .opciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
   .opciones > label { padding-left: .7rem; }
   .opciones select { flex: 1; padding-right: .3rem; }
   .casillas.columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .8rem; }
   .casillas.columnas label { line-height: 1.25; }
   .fichas li { flex-direction: column; align-items: flex-start; }
   .fichas .botones { padding-left: 1.35rem; }
+}
+
+/* Para que «Conocimiento del Medio» quepa entero en móviles estrechos. */
+@media (max-width: 24rem) {
+  .opciones > label, .opciones > label select { font-size: 1rem; }
 }
 
 /* La hoja A4. Todas las medidas en milímetros para que salga igual en papel. */

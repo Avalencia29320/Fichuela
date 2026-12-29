@@ -213,7 +213,7 @@ function nivelar(e: Encargo, { nivel, contenido }: Modelo) {
   const ejercicios = contenido.ejercicios.filter((uno) => !estaVacio(uno));
   return `Haz otro nivel de esta ficha. En la clase se reparten a la vez varios niveles y los niños no deben notar cuál tiene cada uno.
 
-Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
+Asignatura: ${POR_ASIGNATURA[e.asignatura]}
 Medidas normales del curso, como referencia: ${POR_CURSO[e.curso]}
 ${e.tipos.includes(COMPRENSION) ? `Es de comprensión lectora: ${COMPRENSION_POR_CURSO[e.curso]}\n` : ""}${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}\n` : ""}
 La ficha que ya tiene el maestro, de nivel «${NIVELES[nivel]}»: ${JSON.stringify({ titulo, subtitulo, dibujo, ejercicios })}
@@ -247,7 +247,7 @@ function peticion(e: Encargo, ajustes: Ajuste[]) {
   return `Prepara una ficha.
 
 Tema que ha escrito el maestro: ${JSON.stringify(e.tema)}
-Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
+Asignatura: ${POR_ASIGNATURA[e.asignatura]}
 Curso: ${POR_CURSO[e.curso]}
 Nivel de la clase: ${NIVELES[e.nivel]}${e.nivel === "normal" ? "" : ". Ajusta el vocabulario y la dificultad, manteniendo la cantidad de ejercicios"}
 Ejercicios, uno de cada tipo y en este orden: ${tipos.map((tipo) => `${tipo} (${TIPOS[tipo]})`).join(", ")}
@@ -294,7 +294,7 @@ function peticionOtros(e: Encargo, { contenido, cambiar, modo, vistos }: Pedido)
   return `Cambia ${cambiar.length === 1 ? "un ejercicio" : "unos ejercicios"} de esta ficha, que el maestro ya tiene. Lo demás se queda como está.
 
 Tema que escribió el maestro: ${JSON.stringify(e.tema)}
-Asignatura: ${ASIGNATURAS[e.asignatura]}. ${POR_ASIGNATURA[e.asignatura]}
+Asignatura: ${POR_ASIGNATURA[e.asignatura]}
 Curso: ${POR_CURSO[e.curso]}
 Nivel de la clase: ${NIVELES[e.nivel]}
 ${comprension ? `${pedirComprension(e.curso, e.asignatura)}\n` : ""}${e.nota ? `Nota del maestro sobre su clase: ${JSON.stringify(e.nota)}\n` : ""}

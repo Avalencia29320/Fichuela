@@ -1,7 +1,7 @@
 export const CURSOS = [1, 2, 3] as const;
 export type Curso = (typeof CURSOS)[number];
 
-export const ASIGNATURAS = { lengua: "Lengua", medio: "Medio" } as const;
+export const ASIGNATURAS = { lengua: "Lengua", medio: "Conocimiento del Medio" } as const;
 export type Asignatura = keyof typeof ASIGNATURAS;
 
 export const NIVELES = {
