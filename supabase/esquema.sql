@@ -62,7 +62,7 @@ grant select on public.usos_ia to authenticated;
 alter table public.usos_ia add column if not exists clase text not null default 'ficha' check (clase in ('ficha', 'ejercicio'));
 
 -- Apunta un uso y dice si se puede llamar a la IA:
--- 20 fichas por persona y día, y 30 al día entre todos.
+-- 12 fichas por persona y día, y 30 al día entre todos.
 create or replace function public.reservar_uso_ia()
 returns boolean
 language plpgsql
@@ -77,7 +77,7 @@ begin
     return false;
   end if;
   perform pg_advisory_xact_lock(712026);
-  if (select count(*) from public.usos_ia where dia = hoy and clase = 'ficha' and user_id = yo) >= 20
+  if (select count(*) from public.usos_ia where dia = hoy and clase = 'ficha' and user_id = yo) >= 12
      or (select count(*) from public.usos_ia where dia = hoy and clase = 'ficha') >= 30 then
     return false;
   end if;

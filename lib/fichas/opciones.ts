@@ -20,7 +20,7 @@ export const VERSIONES: Record<Nivel, { nombre: string; de: string; forma: strin
 };
 
 /** El mismo tope por persona que `reservar_uso_ia` en supabase/esquema.sql. */
-export const FICHAS_IA_AL_DIA = 20;
+export const FICHAS_IA_AL_DIA = 12;
 
 export const TIPOS = {
   lectura: "Lectura con preguntas",
