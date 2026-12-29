@@ -282,6 +282,11 @@ fieldset.campos:disabled { opacity: .55; }
 .unir span:nth-of-type(even) { padding-left: 3mm; }
 .unir span:nth-of-type(odd) { padding-right: 4mm; }
 .definicion { display: grid; grid-template-columns: minmax(0, 1fr) 52mm; gap: 5mm; align-items: center; line-height: 1.5; }
+.sopa { display: flex; align-items: center; gap: 9mm; padding-top: 1mm; }
+.sopa ul { list-style: none; padding: 0; line-height: 1.75; }
+.sopa-letras { display: block; flex: none; font: 700 .62px Andika; fill: currentColor; }
+.rodeada-sopa { fill: none; stroke: var(--trazo); stroke-width: .05px; }
+.maestro .sopa-letras { margin-top: 1.5mm; }
 .grupos { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 5mm; }
 .grupo { border: .6mm solid var(--tinta); border-radius: 4mm; overflow: hidden; }
 .grupo > span { display: block; text-align: center; font-weight: var(--gruesa); background: #fae3ae; border-bottom: .6mm solid var(--tinta); line-height: 9mm; }

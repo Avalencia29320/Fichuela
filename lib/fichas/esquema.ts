@@ -53,9 +53,11 @@ const clasificar = z.object({
   enunciado: corto,
   grupos: z.array(z.object({ nombre: corto, palabras: z.array(corto).max(10) })).min(2).max(3),
 });
+/** Solo se guardan las palabras: la cuadrícula la hace siempre igual lib/fichas/sopa.ts. */
+const sopa = z.object({ tipo: z.literal("sopa"), enunciado: corto, palabras: z.array(corto).max(12), diagonal: z.boolean() });
 const dictado = z.object({ tipo: z.literal("dictado"), enunciado: corto, texto: largo });
 
-export const esquemaEjercicio = z.discriminatedUnion("tipo", [lectura, verdadero, ordenar, elegir, completar, unir, definiciones, clasificar, dictado]);
+export const esquemaEjercicio = z.discriminatedUnion("tipo", [lectura, verdadero, ordenar, elegir, completar, unir, definiciones, clasificar, sopa, dictado]);
 export const esquemaContenido = z.object({
   titulo: corto,
   subtitulo: corto,
@@ -123,6 +125,8 @@ export function ejercicioVacio(tipo: Tipo): Ejercicio {
           { nombre: "Grupo 2", palabras: [] },
         ],
       };
+    case "sopa":
+      return { tipo, enunciado: "Busca estas palabras en la sopa de letras y rodéalas.", palabras: [], diagonal: false };
     case "dictado":
       return { tipo, enunciado: "Dictado.", texto: "" };
   }

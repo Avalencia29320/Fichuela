@@ -2,8 +2,10 @@
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { desorden, HUECO, mezclar, ordenDerecha, type Contenido, type Ejercicio } from "@/lib/fichas/esquema";
+import { buscables, hacerSopa } from "@/lib/fichas/sopa";
 import { LETRAS, MEDIDAS, VERSIONES, type Ajuste, type Curso, type Nivel } from "@/lib/fichas/opciones";
 import { Marca } from "./Marca";
+import { SopaLetras } from "./SopaLetras";
 
 const MM = 96 / 25.4;
 const ALTO_UTIL = 272; // mm de una página sin márgenes ni pie
@@ -11,10 +13,12 @@ const AIRE = 5; // mm mínimos antes de cada ejercicio
 const AIRE_COMPACTO = 3.5; // lo mismo en la versión compacta
 const CABECERA_BAJA = 11; // mm que se ahorran con el dibujo más bajo; el alto está en globals.css
 const AIRE_EXTRA = 8; // mm que se pueden añadir para llenar la página
+const LADO_SOPA: Record<Curso, number> = { 1: 9, 2: 8, 3: 7 }; // mm de cada letra de la sopa
+const ANCHO_SOPA = 122; // mm; el resto es para la lista de palabras
 const RESPUESTA_CORTA = 32; // letras que caben de sobra en un renglón
 
 type Bloque = { clave: string; nodo: ReactNode; inicio: boolean };
-type Medida = (typeof MEDIDAS)[Curso] & { ancho: number; talla: number; ajustes: Ajuste[] };
+type Medida = (typeof MEDIDAS)[Curso] & { ancho: number; talla: number; ajustes: Ajuste[]; curso: Curso };
 
 /** Las medidas del curso con la letra y los ajustes de la ficha. */
 function medir({ letra, ajustes }: Contenido, curso: Curso): Medida {
@@ -29,6 +33,7 @@ function medir({ letra, ajustes }: Contenido, curso: Curso): Medida {
     ancho: LETRAS[letra].ancho * texto,
     talla: LETRAS[letra].talla,
     ajustes,
+    curso,
   };
 }
 type Pagina = { indices: number[]; aire: number; suelta: boolean };
@@ -139,7 +144,7 @@ export function Hoja({ contenido, curso, marca }: { contenido: Contenido; curso:
         ))}
         {conMaestro && (
           <section className="hoja maestro" style={{ zoom: escala }} aria-label="Hoja para el maestro">
-            <HojaMaestro contenido={contenido} pauta={medida.pauta} marca={marca} />
+            <HojaMaestro contenido={contenido} pauta={medida.pauta} curso={curso} marca={marca} />
           </section>
         )}
       </div>
@@ -417,6 +422,21 @@ function trocear(ejercicio: Ejercicio, n: number, medida: Medida): ReactNode[] {
         </>,
       );
     }
+    case "sopa": {
+      const palabras = buscables(ejercicio.palabras);
+      const columnas = hacerSopa(palabras, medida.curso, ejercicio.diagonal).letras[0]?.length ?? 1;
+      const lado = Math.min(LADO_SOPA[medida.curso] * (medida.ajustes.includes("grande") ? 1.15 : 1), ANCHO_SOPA / columnas);
+      return juntar(
+        <div className="sopa">
+          <SopaLetras palabras={palabras} curso={medida.curso} diagonal={ejercicio.diagonal} lado={lado} resueltas={resuelto(0, palabras.length) ? "primera" : undefined} />
+          <ul>
+            {palabras.map((palabra, i) => (
+              <li key={palabra}>{resuelto(i, palabras.length) ? <s>{palabra}</s> : palabra}</li>
+            ))}
+          </ul>
+        </div>,
+      );
+    }
     case "dictado": {
       const lineas = Math.min(12, Math.max(2, Math.ceil(ejercicio.texto.length / medida.letrasPorRenglon)));
       return juntar(<Renglones n={lineas} alto={medida.pauta} />);
@@ -460,7 +480,7 @@ function subrayar(frase: string, palabra: string) {
 /** En la hoja del maestro cada ejercicio ya lleva su número: los pasos van seguidos, sin «1.º», «2.º»… */
 const sinNumeros = (enunciado: string) => (enunciado.includes("\n") ? enunciado.replace(/^\s*\d+\.?º?\)?\s*/gm, "") : enunciado);
 
-function HojaMaestro({ contenido, pauta, marca }: { contenido: Contenido; pauta: number; marca?: Nivel }) {
+function HojaMaestro({ contenido, pauta, curso, marca }: { contenido: Contenido; pauta: number; curso: Curso; marca?: Nivel }) {
   return (
     <>
       <h2>Hoja para el maestro</h2>
@@ -477,14 +497,18 @@ function HojaMaestro({ contenido, pauta, marca }: { contenido: Contenido; pauta:
           <h3>
             {i + 1}. {ejercicio.tipo === "dictado" ? "Texto del dictado" : sinNumeros(ejercicio.enunciado)}
           </h3>
-          <p className="hecho">{solucion(ejercicio)}</p>
+          {ejercicio.tipo === "sopa" ? (
+            <SopaLetras palabras={ejercicio.palabras} curso={curso} diagonal={ejercicio.diagonal} lado={3.8} resueltas="todas" />
+          ) : (
+            <p className="hecho">{solucion(ejercicio)}</p>
+          )}
         </div>
       ))}
     </>
   );
 }
 
-function solucion(ejercicio: Ejercicio): string {
+function solucion(ejercicio: Exclude<Ejercicio, { tipo: "sopa" }>): string {
   switch (ejercicio.tipo) {
     case "lectura":
       return ejercicio.preguntas.map((p) => `${p.pregunta} ${p.respuesta}`).join("\n");

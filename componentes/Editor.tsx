@@ -241,6 +241,19 @@ function Campos({ ejercicio: e, alCambiar }: { ejercicio: Ejercicio; alCambiar: 
           {e.items.length < 10 && <Otra nombre="definición" onClick={() => alCambiar({ ...e, items: [...e.items, { definicion: "", palabra: "" }] })} />}
         </>
       );
+    case "sopa":
+      return (
+        <>
+          <Campo rotulo="Palabras, una en cada línea" valor={e.palabras.join("\n")} max={300} alto alCambiar={(texto) => alCambiar({ ...e, palabras: texto.split("\n").slice(0, 12) })} />
+          <p className="nota">Hasta 12. La cuadrícula se hace sola, en mayúsculas y sin tildes. Si una palabra está dentro de otra, como «sol» en «girasol», solo sale la larga.</p>
+          <div className="opcion">
+            <label className="opcion">
+              <input type="checkbox" checked={e.diagonal} onChange={(evento) => alCambiar({ ...e, diagonal: evento.target.checked })} />
+              También en diagonal
+            </label>
+          </div>
+        </>
+      );
     case "clasificar":
       return e.grupos.map((grupo, i) => (
         <div className="item" key={i}>

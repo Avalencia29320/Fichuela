@@ -3,7 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { esquemaContenido, esquemaEjercicio, estaVacio, HUECO, mezclar, type Contenido, type Ejercicio, type Pedido } from "./esquema";
-import { ASIGNATURAS, COMPRENSION, DIBUJOS, LISTA_TIPOS, NIVELES, TIPOS, TIPOS_COMPRENSION, type Ajuste, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
+import { ASIGNATURAS, COMPRENSION, DIBUJOS, LISTA_TIPOS, NIVELES, sopaEnDiagonal, TIPOS, TIPOS_COMPRENSION, type Ajuste, type Asignatura, type Curso, type Dibujo, type Nivel, type Tipo } from "./opciones";
+import { buscables } from "./sopa";
 
 export type Encargo = { tema: string; curso: Curso; asignatura: Asignatura; nivel: Nivel; tipos: (Tipo | typeof COMPRENSION)[]; nota: string };
 
@@ -75,6 +76,11 @@ const EJERCICIOS_IA = {
     enunciado: z.string(),
     grupos: z.array(z.object({ nombre: z.string(), palabras: z.array(z.string()) })),
   }),
+  sopa: z.object({
+    tipo: z.literal("sopa"),
+    enunciado: z.string(),
+    palabras: z.array(z.string().describe("Una sola palabra, sin espacios ni guiones, de 3 a 11 letras")),
+  }),
   dictado: z.object({ tipo: z.literal("dictado"), enunciado: z.string(), texto: z.string() }),
 };
 
@@ -97,18 +103,21 @@ const POR_CURSO: Record<Curso, string> = {
 - Dictado de 8 a 12 palabras muy frecuentes.
 - 3 frases en verdadero y 3 en ordenar.
 - 3 o 4 frases en elegir y completar. En clasificar, 2 grupos de 3 palabras. 4 parejas en unir, de una o dos palabras a cada lado, y 3 definiciones de 4 a 8 palabras.
+- 5 palabras en sopa, de 3 a 6 letras.
 - Palabras cortas y conocidas. Sin términos gramaticales: di «lo contrario» en lugar de «antónimo».`,
   2: `2.º de Primaria (7 años).
 - Lectura de 55 a 75 palabras, con frases cortas, y 3 preguntas que se contesten con una frase breve.
 - Dictado de 18 a 24 palabras, en 2 o 3 frases.
 - 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras. 5 parejas en unir y 4 definiciones.
 - 4 frases en verdadero y 4 en ordenar.
+- 7 palabras en sopa, de 4 a 8 letras.
 - Los términos del curso sí se usan (sustantivo, individual, colectivo, sinónimo, antónimo, sílaba).`,
   3: `3.º de Primaria (8 años).
 - Lectura de 90 a 120 palabras y 3 preguntas; una de ellas pide pensar, no solo buscar en el texto.
 - Dictado de 26 a 32 palabras.
 - 4 frases en elegir y 4 en completar. En clasificar, 2 grupos de 4 palabras o 3 grupos de 3. 5 parejas en unir y 4 definiciones.
-- 4 frases en verdadero y 4 en ordenar.`,
+- 4 frases en verdadero y 4 en ordenar.
+- 9 palabras en sopa, de 4 a 11 letras.`,
 };
 
 /** Medidas de una ficha de comprensión lectora: sustituyen a las del curso. */
@@ -150,6 +159,7 @@ Tipos de ejercicio:
 - unir: parejas que se unen con una flecha, como palabra y definición, contrarios, sinónimos, animal y grupo o causa y efecto; elige lo que mejor trabaje el tema. Cada elemento encaja solo con su pareja y ninguno se repite. La app desordena la columna derecha.
 - definiciones: el niño lee cada definición y escribe la palabra. Definiciones claras, con palabras del curso y que sirvan para una sola palabra de la ficha. Las palabras se imprimen mezcladas encima. Si la ficha lleva también «unir», usa otras palabras.
 - clasificar: cada palabra pertenece claramente a un único grupo y no se repite.
+- sopa: sopa de letras. Tú das solo las palabras y la app hace la cuadrícula. Son palabras del contenido que se trabaja o, si es de Lengua, ejemplos de él, bien escritas y con sus tildes. Ninguna está dentro de otra («sol» y «girasol») ni se repite en singular y plural. La lista se imprime al lado, así que evita las que den la respuesta de otro ejercicio. El enunciado es «Busca estas palabras en la sopa de letras y rodéalas.»
 - dictado: frases que repasan lo trabajado. El texto solo lo ve el maestro.
 
 Límites:
@@ -161,7 +171,7 @@ Límites:
 
 const POR_AJUSTE: Partial<Record<Ajuste, string>> = {
   pasos: "Cada enunciado va en 2 o 3 pasos, uno por línea, que empiezan por «1.º», «2.º» y «3.º». Cada paso es una sola acción: «1.º Lee la frase.», «2.º Rodea la palabra correcta.»",
-  menos: "Menos cantidad: 3 elementos en cada ejercicio (frases, palabras, parejas o definiciones), 2 preguntas en la lectura, 2 grupos de 3 palabras y el texto de la lectura un tercio más corto.",
+  menos: "Menos cantidad: 3 elementos en cada ejercicio (frases, palabras, parejas o definiciones), 2 preguntas en la lectura, 2 grupos de 3 palabras, 5 palabras en la sopa y el texto de la lectura un tercio más corto.",
   literal: "Frases cortas y directas, con una sola idea. Sin ironías, bromas, refranes, metáforas ni dobles sentidos. Las preguntas son concretas y su respuesta aparece tal cual en el texto.",
   escribirMenos: "El niño escribe lo mínimo: las respuestas de la lectura son de una o dos palabras, las palabras que se escriben son cortas y el dictado tiene la mitad de palabras.",
 };
@@ -197,6 +207,7 @@ const POR_VERSION: Record<Nivel, string> = {
 - elegir: ejemplos muy conocidos; las incorrectas se descartan enseguida.
 - completar, unir y definiciones: frases cortas con una pista clara y palabras frecuentes.
 - clasificar: los ejemplos más típicos de cada grupo.
+- sopa: palabras cortas y muy conocidas.
 - Dictado: un tercio más corto, con palabras frecuentes.`,
   normal: `Es la versión normal: la dificultad media del curso, con las medidas que tienes arriba.`,
   avanzado: `Es la versión de ampliación, para quien ya domina lo normal del curso. Trabaja el mismo contenido con más profundidad, sin adelantar temas de cursos siguientes:
@@ -204,6 +215,7 @@ const POR_VERSION: Record<Nivel, string> = {
 - verdadero y ordenar: hay que relacionar dos datos o fijarse en la causa, sin detalles tramposos.
 - elegir: ejemplos menos evidentes e incorrectas que se parecen a la correcta, aunque solo una vale.
 - completar, unir y definiciones: hay que entender la frase entera, con palabras menos frecuentes pero propias de la edad.
+- sopa: palabras más largas o menos frecuentes.
 - clasificar: ejemplos que obligan a pensar, sin que ninguno sea dudoso.
 - Dictado: una cuarta parte más largo, con más dificultades de ortografía ya vistas en el curso.`,
 };
@@ -256,13 +268,15 @@ ${e.tipos.includes(COMPRENSION) ? `${pedirComprension(e.curso, e.asignatura)}\n`
 
 /** Pide los ejercicios a la IA. Con `modelo`, hace otro nivel de esa ficha. Lanza un error si no llega una ficha utilizable. */
 export async function generarContenido(encargo: Encargo, base: Contenido, modelo?: Modelo): Promise<Contenido> {
+  // En una ficha adaptada, la sopa de letras va sin diagonales.
+  const diagonal = !base.ajustes.length && sopaEnDiagonal(encargo.curso, encargo.nivel);
   if (modelo) {
     const tipos = LISTA_TIPOS.filter((tipo) => modelo.contenido.ejercicios.some((e) => e.tipo === tipo && !estaVacio(e)));
-    return comoEl(modelo.contenido, revisar(await preguntar(nivelar(encargo, modelo), respuestaIA(tipos), LIMITE_MS)));
+    return comoEl(modelo.contenido, revisar(await preguntar(nivelar(encargo, modelo), respuestaIA(tipos), LIMITE_MS), diagonal));
   }
   const yaHecha = base.ejercicios.length > 0 && base.ajustes.some((ajuste) => ajuste in POR_AJUSTE);
   const tipos = yaHecha ? LISTA_TIPOS.filter((tipo) => base.ejercicios.some((e) => e.tipo === tipo)) : tiposDe(encargo);
-  return revisar(await preguntar(yaHecha ? adaptacion(encargo, base) : peticion(encargo, base.ajustes), respuestaIA(tipos), LIMITE_MS));
+  return revisar(await preguntar(yaHecha ? adaptacion(encargo, base) : peticion(encargo, base.ajustes), respuestaIA(tipos), LIMITE_MS), diagonal);
 }
 
 async function preguntar<T extends z.ZodType>(texto: string, forma: T, limite: number): Promise<z.infer<T>> {
@@ -323,11 +337,13 @@ export async function generarOtros(encargo: Encargo, pedido: Pedido): Promise<Ej
     return [esquemaEjercicio.parse({ ...lectura, enunciado, preguntas })];
   }
   const tipos = LISTA_TIPOS.filter((tipo) => elegidos.some((e) => e.tipo === tipo));
-  const nuevos = revisarEjercicios((await preguntar(texto, z.object({ ejercicios: listaIA(tipos) }), LIMITE_EJERCICIO_MS)).ejercicios);
-  return elegidos.map(({ tipo }) => {
+  const nuevos = revisarEjercicios((await preguntar(texto, z.object({ ejercicios: listaIA(tipos) }), LIMITE_EJERCICIO_MS)).ejercicios, false);
+  return elegidos.map((elegido) => {
+    const { tipo } = elegido;
     const i = nuevos.findIndex((nuevo) => nuevo.tipo === tipo);
     if (i < 0) throw new Error(`Falta el ejercicio de tipo ${tipo}`);
-    return esquemaEjercicio.parse(nuevos.splice(i, 1)[0]);
+    const nuevo = nuevos.splice(i, 1)[0];
+    return esquemaEjercicio.parse(nuevo.tipo === "sopa" ? { ...nuevo, diagonal: elegido.tipo === "sopa" && elegido.diagonal } : nuevo);
   });
 }
 
@@ -341,17 +357,21 @@ const sinRepetir = <T>(lista: T[], texto: (uno: T) => string) =>
   lista.filter((uno, i) => lista.findIndex((otro) => limpio(texto(otro)).toLowerCase() === limpio(texto(uno)).toLowerCase()) === i);
 
 /** Descarta lo que no se podría imprimir bien y deja la ficha en su forma guardada. */
-export function revisar(ia: z.infer<ReturnType<typeof respuestaIA>>): Contenido {
-  const ejercicios = revisarEjercicios(ia.ejercicios);
+export function revisar(ia: z.infer<ReturnType<typeof respuestaIA>>, diagonal: boolean): Contenido {
+  const ejercicios = revisarEjercicios(ia.ejercicios, diagonal);
   if (!ejercicios.length) throw new Error("La IA no ha devuelto ejercicios utilizables");
   return esquemaContenido.parse({ ...ia, ejercicios });
 }
 
-function revisarEjercicios(lista: z.infer<ReturnType<typeof listaIA>>): Ejercicio[] {
+function revisarEjercicios(lista: z.infer<ReturnType<typeof listaIA>>, diagonal: boolean): Ejercicio[] {
   const ejercicios: Ejercicio[] = [];
   for (const e of lista) {
     if (e.tipo === "lectura" && e.texto.trim() && e.preguntas.length) ejercicios.push(e);
     if (e.tipo === "dictado" && e.texto.trim()) ejercicios.push(e);
+    if (e.tipo === "sopa") {
+      const palabras = buscables(e.palabras.filter((palabra) => !/[\s-]/.test(palabra.trim()))).slice(0, 12);
+      if (palabras.length >= 3) ejercicios.push({ ...e, palabras, diagonal });
+    }
     if (e.tipo === "verdadero") {
       const items = sinRepetir(e.items.filter((item) => item.frase.trim()), (item) => item.frase).slice(0, 10);
       if (items.length) ejercicios.push({ ...e, items });

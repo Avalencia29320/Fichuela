@@ -31,10 +31,14 @@ export const TIPOS = {
   unir: "Unir con flechas",
   definiciones: "Definiciones",
   clasificar: "Clasificar",
+  sopa: "Sopa de letras",
   dictado: "Dictado",
 } as const;
 export type Tipo = keyof typeof TIPOS;
 export const LISTA_TIPOS = Object.keys(TIPOS) as Tipo[];
+/** En qué fichas la sopa de letras lleva también palabras en diagonal. El maestro lo puede cambiar. */
+export const sopaEnDiagonal = (curso: Curso, nivel: Nivel) => nivel !== "sencillo" && (curso === 3 || (curso === 2 && nivel === "avanzado"));
+
 /** Los que lleva una ficha si el maestro no toca nada: con más, no cabría en dos caras. */
 export const TIPOS_INICIALES: Tipo[] = ["lectura", "elegir", "completar", "clasificar", "dictado"];
 

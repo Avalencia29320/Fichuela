@@ -59,6 +59,7 @@ El contrato de arriba manda sobre todo lo demás. La persona dueña del proyecto
 - Dictado con voz: `lib/fichas/dictado.ts` reparte el texto en trozos, `componentes/Dictado.tsx` lo dicta y `componentes/voz.ts` usa la voz del navegador (sin servicio ni clave). El texto no se enseña hasta que el maestro lo pide.
 - «Danos tu opinión»: `componentes/Opinion.tsx`, tabla `opiniones`. Solo sale si la tabla existe. Se leen en Supabase > Table Editor.
 - Una ficha, tres niveles: cada nivel es una ficha aparte (`nivel`), unida a la primera por `contenido.origen`. `crearNiveles` hace solo las que elige el maestro y aún no existen y `nivelar` escribe el encargo. La hoja del niño nunca dice el nivel: lleva una forma al pie (`componentes/Marca.tsx`). `niveles/page.tsx` las junta para el PDF con todas.
+- Sopa de letras: se guardan solo las palabras. `lib/fichas/sopa.ts` hace la cuadrícula, siempre igual para las mismas palabras; cambiar ese archivo cambia las sopas ya guardadas. Se prueba con `npm run prueba:sopa`.
 - Comprensión lectora: en `tipos` se guarda `comprension` y la app elige los ejercicios (`TIPOS_COMPRENSION`). No es un tipo de ejercicio.
 - `app/api/latido/route.ts` y `vercel.json`: consulta programada para que Supabase no pause el proyecto.
 - `herramientas/dibujos.py`: genera los dibujos de `public/dibujos` y su versión de solo línea, para fotocopiar.
