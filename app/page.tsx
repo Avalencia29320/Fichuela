@@ -19,7 +19,7 @@ export default async function Portada() {
       <main>
         <section className="presentacion">
           <div>
-            <h1>Fichas de Lengua y Medio listas para imprimir</h1>
+            <h1>Fichas de Lengua y Conocimiento del Medio listas para imprimir</h1>
             <p>
               Para maestros de 1.º a 3.º de Primaria. Escribe un tema, adapta la ficha a tu clase e imprímela con letra
               escolar y pauta.
