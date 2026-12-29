@@ -87,8 +87,16 @@ export default async function PaginaFicha({ params, searchParams }: { params: Pr
       abajo={
         <>
           <Refrescar activo={serie.some((una) => una.estado === "preparando")} />
-          {conEjercicios && <Niveles nivel={ficha.nivel} faltan={faltan} quedan={quedan} accion={crearNiveles.bind(null, ficha.id)} />}
-          {Boolean(ficha.contenido?.ejercicios.length) && <Adaptar accion={crearAdaptada.bind(null, ficha.id)} />}
+          {Boolean(ficha.contenido?.ejercicios.length) && (
+            <section className="mas-versiones" aria-labelledby="mas-versiones">
+              <div className="apartado">
+                <h2 id="mas-versiones">Otras versiones de esta ficha</h2>
+                <p className="nota">Crean una ficha nueva a partir de esta. La que tienes abierta no cambia.</p>
+              </div>
+              {conEjercicios && <Niveles nivel={ficha.nivel} faltan={faltan} quedan={quedan} accion={crearNiveles.bind(null, ficha.id)} />}
+              <Adaptar accion={crearAdaptada.bind(null, ficha.id)} />
+            </section>
+          )}
           <BorrarFicha accion={borrarFicha.bind(null, ficha.id)} />
         </>
       }

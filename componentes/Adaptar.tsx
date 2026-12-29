@@ -10,9 +10,14 @@ export function Adaptar({ accion }: { accion: (anterior: string | null, datos: F
   const [ajustes, setAjustes] = useState<Ajuste[]>([]);
   return (
     <details className="adaptada">
-      <summary>Hacer una versión adaptada</summary>
+      <summary>
+        <span>
+          <b>Hacer una versión adaptada</b>
+          <small>Para una necesidad concreta, como TEA, TDAH o disgrafía.</small>
+        </span>
+      </summary>
       <form action={enviar} className="campos" onReset={(e) => e.preventDefault()}>
-        <p className="nota">Para una necesidad concreta, como TEA, TDAH o disgrafía. Se crea otra ficha con el mismo contenido. Esta se queda como está, y en la hoja no se indica que sea una adaptación.</p>
+        <p className="nota">La ficha nueva lleva el mismo contenido. En la hoja no se indica que sea una adaptación.</p>
         <Ajustes marcados={ajustes} alCambiar={setAjustes} />
         {error && (
           <p className="error" role="alert">

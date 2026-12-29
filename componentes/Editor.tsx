@@ -47,7 +47,12 @@ export function Editor({ contenido, alCambiar, otro }: { contenido: Contenido; a
         </div>
       </details>
 
-      {ejercicios.length > 0 && <p className="nota">Abre un ejercicio para corregirlo o para pedir otro a la IA.</p>}
+      {ejercicios.length > 0 && (
+        <div className="apartado">
+          <h2>Ejercicios</h2>
+          <p className="nota">Abre un ejercicio para corregirlo o para pedir otro a la IA.</p>
+        </div>
+      )}
       {ejercicios.map((ejercicio, i) => (
         <details key={`${i}-${ejercicio.tipo}`}>
           <summary>

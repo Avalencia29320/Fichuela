@@ -37,7 +37,12 @@ export function Niveles({ nivel, faltan, quedan, accion }: Props) {
   const n = elegidos.length;
   return (
     <details className="adaptada">
-      <summary>Añadir otro nivel: {nombres(faltan, " o ")}</summary>
+      <summary>
+        <span>
+          <b>Añadir otro nivel: {nombres(faltan, " o ")}</b>
+          <small>Para repartir en clase según el ritmo de cada uno.</small>
+        </span>
+      </summary>
       {/* React vacía el formulario al contestar el servidor: así, tras un aviso, lo marcado sigue marcado. */}
       <form action={enviar} className="campos" onReset={(e) => e.preventDefault()}>
         <p>
