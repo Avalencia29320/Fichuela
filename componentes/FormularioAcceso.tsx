@@ -43,9 +43,14 @@ export function FormularioAcceso({ modo }: { modo: "signup" | "login" }) {
           ¿Ya tienes cuenta? <Link href="/login">Entrar</Link>
         </p>
       ) : (
-        <p>
-          ¿Aún no tienes cuenta? <Link href="/signup">Crear cuenta</Link>
-        </p>
+        <>
+          <p>
+            <Link href="/recuperar">He olvidado mi contraseña</Link>
+          </p>
+          <p>
+            ¿Aún no tienes cuenta? <Link href="/signup">Crear cuenta</Link>
+          </p>
+        </>
       )}
     </main>
   );

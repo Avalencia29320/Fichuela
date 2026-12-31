@@ -61,6 +61,7 @@ El contrato de arriba manda sobre todo lo demás. La persona dueña del proyecto
 - Una ficha, tres niveles: cada nivel es una ficha aparte (`nivel`), unida a la primera por `contenido.origen`. `crearNiveles` hace solo las que elige el maestro y aún no existen y `nivelar` escribe el encargo. La hoja del niño nunca dice el nivel: lleva una forma al pie (`componentes/Marca.tsx`). `niveles/page.tsx` las junta para el PDF con todas.
 - Sopa de letras: se guardan solo las palabras. `lib/fichas/sopa.ts` hace la cuadrícula, siempre igual para las mismas palabras; cambiar ese archivo cambia las sopas ya guardadas. Se prueba con `npm run prueba:sopa`.
 - Comprensión lectora: en `tipos` se guarda `comprension` y la app elige los ejercicios (`TIPOS_COMPRENSION`). No es un tipo de ejercicio.
+- Contraseña olvidada: `/recuperar` pide el correo y `/nueva-clave` guarda la contraseña nueva (`componentes/FormulariosClave.tsx`, `pedirEnlace` y `cambiarClave` en `app/acciones.ts`). El enlace se gasta al guardar, no al abrirlo. Necesita un servicio de correo (SMTP) en Supabase y la plantilla `supabase/correo-contrasena.html` en «Reset password».
 - `app/api/latido/route.ts` y `vercel.json`: consulta programada para que Supabase no pause el proyecto.
 - `herramientas/dibujos.py`: genera los dibujos de `public/dibujos` y su versión de solo línea, para fotocopiar.
 

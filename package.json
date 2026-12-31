@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "prueba": "node pruebas/contrato.mjs",
     "prueba:paquete": "node pruebas/paquete-pdf.mjs",
+    "prueba:recuperar": "node pruebas/recuperar.mjs",
     "prueba:sopa": "node --no-warnings pruebas/sopa.mjs"
   },
   "dependencies": {
